@@ -125,14 +125,14 @@ public class BeanLogin {
     }
 
     /**
-     * Primera pantalla después de ingresar. Agentes y tiendas (que desde el teléfono solo consultan el
-     * catálogo) entran directo a él: se evita cargar el tablero, con sus consultas de inventario y pedidos.
-     * El resto entra al tablero como siempre.
+     * Primera pantalla después de ingresar. Los agentes (que desde el teléfono solo consultan el catálogo)
+     * entran directo a él: se evita cargar el tablero, con sus consultas de inventario y pedidos.
+     * El resto de perfiles, incluida la tienda, entra al tablero como siempre.
      */
     private String paginaInicial() {
         try {
             Usuario actual = (Usuario) JSFUtil.obtenerDeSesion("Usuario");
-            if (actual != null && VistaCatalogo.deUsuario(servicioPermisos.obtenerPerfilesUsuario(actual.getLogin())).isRestringida()) {
+            if (actual != null && VistaCatalogo.deUsuario(servicioPermisos.obtenerPerfilesUsuario(actual.getLogin())) == VistaCatalogo.AGENTE) {
                 return "/xhtml/paginas/producto/catalogoProductos.xhtml";
             }
         } catch (Exception ex) {

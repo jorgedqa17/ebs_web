@@ -382,15 +382,15 @@ ENCRIPCION
     <profiles>
         <profile>
             <id>searmedica</id>
+            <activation>
+                <activeByDefault>true</activeByDefault>
+            </activation>
             <properties>
                 <reportes.dir>reportes_sear</reportes.dir>
             </properties>
         </profile>
         <profile>
             <id>jorge</id>
-            <activation>
-                <activeByDefault>true</activeByDefault>
-            </activation>
             <properties>
                 <reportes.dir>reportes</reportes.dir>
             </properties>
