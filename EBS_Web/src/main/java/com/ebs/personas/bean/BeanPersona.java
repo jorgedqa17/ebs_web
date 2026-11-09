@@ -693,7 +693,9 @@ public class BeanPersona {
             }
         }
 
-        if (correoElectronicoPersona != null && correoElectronicoPersona.getEstado().equals("200")) {
+        // El servicio externo puede responder sin "estado" (respuesta inesperada): se trata como "sin correos"
+        if (correoElectronicoPersona != null && "200".equals(correoElectronicoPersona.getEstado())
+                && correoElectronicoPersona.getResultado() != null && correoElectronicoPersona.getResultado().getCorreos() != null) {
 
             correoElectronicoPersona.getResultado().getCorreos().forEach(elemento -> {
                 correoElectronico = elemento.getCorreo();
