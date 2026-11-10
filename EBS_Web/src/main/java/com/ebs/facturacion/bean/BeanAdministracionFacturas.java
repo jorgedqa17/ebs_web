@@ -583,6 +583,13 @@ public class BeanAdministracionFacturas {
     public StreamedContent getReporteDesplegarListadoFacturas() {
         byte[] reporte = null;
         DateFormat df = new SimpleDateFormat("dd/MM/yyyy");
+        // No se reutiliza una descarga anterior si ahora falla la validación o la generación
+        reporteDesplegarListadoFactura = null;
+        // El reporte filtra por usuario y rango de fechas: sin ellos no hay datos y el Excel no se puede generar
+        if (usuarioSeleccionado == null || usuarioSeleccionado.trim().isEmpty() || fechaInicio == null || fechaFin == null) {
+            MensajeUtil.agregarMensajeAdvertencia("Para imprimir el listado de facturas seleccione el usuario y el rango de fechas");
+            return null;
+        }
         try {
             Map parametros = new HashMap<>();
             parametros.put("fechaInicio", df.format(fechaInicio));
