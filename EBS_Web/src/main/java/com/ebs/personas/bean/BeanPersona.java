@@ -405,6 +405,15 @@ public class BeanPersona {
     public boolean validarCliente() {
         boolean resultado = true;
 
+        if (this.persona.isAplicaRetencion()) {
+            java.math.BigDecimal porcentajeRetencion = this.persona.getPorcentaje_retencion_renta();
+            if (porcentajeRetencion == null || porcentajeRetencion.signum() <= 0
+                    || porcentajeRetencion.compareTo(new java.math.BigDecimal("100")) > 0) {
+                MensajeUtil.agregarMensajeAdvertencia("Si aplica retención de renta, el porcentaje debe ser mayor que 0 y no más de 100");
+                return false;
+            }
+        }
+
         if (idProvinciaSeleccionadaReceptor != null) {
             if (!idProvinciaSeleccionadaReceptor.equals(Long.parseLong("0"))) {
 //                resultado = false;

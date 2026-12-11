@@ -836,7 +836,8 @@ public class ServicioPersona extends ServicioBase {
                 + " t1.numero_cedula, t1.id_tipo_cedula, t1.nombre, t1.primer_apellido, t1.segundo_apellido,  "
                 + " t1.correo_electronico, t1.direccion, t1.telefono_1, t1.telefono_2, t1.id_provincia, t1.id_canton, "
                 + " t1.id_distrito, t1.id_barrio, t1.es_persona_hacienda, t1.nombre_fantasia, t1.codigo_pais,  "
-                + " t1.es_activo, t1.es_exonerado, t1.es_exento, t2.id_cliente , t2.id_tipo_cliente ,t2.ind_requiere_transporte, t1.id_codigo_actividad, t1.exoneraciones  "
+                + " t1.es_activo, t1.es_exonerado, t1.es_exento, t2.id_cliente , t2.id_tipo_cliente ,t2.ind_requiere_transporte, t1.id_codigo_actividad, t1.exoneraciones, "
+                + " t1.aplica_retencion_renta, t1.porcentaje_retencion_renta  "
                 + FROM_CLIENTES_MANTENIMIENTO + condicionesClientesMantenimiento(filtros, parametros)
                 + " order by t1.nombre, t1.primer_apellido, t1.segundo_apellido, t1.numero_cedula, t1.id_tipo_cedula ";
         javax.persistence.Query q = em.createNativeQuery(sql);
@@ -873,6 +874,8 @@ public class ServicioPersona extends ServicioBase {
             p.setEs_exento(fila[18] == null ? null : Integer.parseInt(fila[18].toString()));
             p.setIdCodigoActividad(fila[22] == null ? null : Long.parseLong(fila[22].toString()));
             p.setExoneraciones(fila[23] == null ? "" : fila[23].toString());
+            p.setAplica_retencion_renta(fila[24] == null ? 0 : Integer.parseInt(fila[24].toString()));
+            p.setPorcentaje_retencion_renta(fila[25] == null ? null : new java.math.BigDecimal(fila[25].toString()));
             personaModelo.setPersona(p);
             resultado.add(personaModelo);
         }
@@ -886,7 +889,8 @@ public class ServicioPersona extends ServicioBase {
                     + " t1.numero_cedula, t1.id_tipo_cedula, t1.nombre, t1.primer_apellido, t1.segundo_apellido,  "
                     + " t1.correo_electronico, t1.direccion, t1.telefono_1, t1.telefono_2, t1.id_provincia, t1.id_canton, "
                     + " t1.id_distrito, t1.id_barrio, t1.es_persona_hacienda, t1.nombre_fantasia, t1.codigo_pais,  "
-                    + " t1.es_activo, t1.es_exonerado, t1.es_exento, t2.id_cliente , t2.id_tipo_cliente ,t2.ind_requiere_transporte, t1.id_codigo_actividad, t1.exoneraciones  "
+                    + " t1.es_activo, t1.es_exonerado, t1.es_exento, t2.id_cliente , t2.id_tipo_cliente ,t2.ind_requiere_transporte, t1.id_codigo_actividad, t1.exoneraciones, "
+                    + " t1.aplica_retencion_renta, t1.porcentaje_retencion_renta  "
                     + " FROM searmedica.persona t1 inner join searmedica.cliente t2 "
                     + " on t1.numero_cedula = t2.numero_cedula  ";
             List<Object[]> lista = (List<Object[]>) em.createNativeQuery(sql).getResultList();
@@ -927,6 +931,8 @@ public class ServicioPersona extends ServicioBase {
                 personaEncontrada.setEs_exento(fila[18] == null ? null : Integer.parseInt(fila[18].toString()));
                 personaEncontrada.setIdCodigoActividad(fila[22] == null ? null : Long.parseLong(fila[22].toString()));
                 personaEncontrada.setExoneraciones(fila[23] == null ? "" : fila[23].toString());
+                personaEncontrada.setAplica_retencion_renta(fila[24] == null ? 0 : Integer.parseInt(fila[24].toString()));
+                personaEncontrada.setPorcentaje_retencion_renta(fila[25] == null ? null : new java.math.BigDecimal(fila[25].toString()));
                 personaModelo.setPersona(personaEncontrada);
 
                 listaResultado.add(personaModelo);

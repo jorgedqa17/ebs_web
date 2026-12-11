@@ -7,6 +7,7 @@ package com.ebs.entidades;
 
 import com.ebs.constantes.enums.Indicadores;
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import javax.persistence.Column;
@@ -79,6 +80,14 @@ public class Persona implements Serializable {
 
     @Column(name = "es_exento")
     private Integer es_exento;
+
+    /** 1 = al facturarle se anuncia la retención de renta (ej. Bomberos 2%). Ver BD_SCRIPTS/sql/retencion_renta.sql. */
+    @Column(name = "aplica_retencion_renta")
+    private Integer aplica_retencion_renta = 0;
+
+    @Column(name = "porcentaje_retencion_renta")
+    private BigDecimal porcentaje_retencion_renta;
+
     @Column(name = "id_codigo_actividad")
     private Long idCodigoActividad;
 
@@ -297,6 +306,34 @@ public class Persona implements Serializable {
 
     public void setEs_exento(Integer es_exento) {
         this.es_exento = es_exento;
+    }
+
+    public Integer getAplica_retencion_renta() {
+        return aplica_retencion_renta;
+    }
+
+    public void setAplica_retencion_renta(Integer aplica_retencion_renta) {
+        this.aplica_retencion_renta = aplica_retencion_renta;
+    }
+
+    public BigDecimal getPorcentaje_retencion_renta() {
+        return porcentaje_retencion_renta;
+    }
+
+    public void setPorcentaje_retencion_renta(BigDecimal porcentaje_retencion_renta) {
+        this.porcentaje_retencion_renta = porcentaje_retencion_renta;
+    }
+
+    /** Vista booleana del indicador para la casilla de la pantalla (lee y escribe el mismo campo). */
+    public boolean isAplicaRetencion() {
+        return Integer.valueOf(1).equals(aplica_retencion_renta);
+    }
+
+    public void setAplicaRetencion(boolean aplicaRetencion) {
+        this.aplica_retencion_renta = aplicaRetencion ? 1 : 0;
+        if (!aplicaRetencion) {
+            this.porcentaje_retencion_renta = null;
+        }
     }
 
     public boolean isEsExonerado() {

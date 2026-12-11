@@ -26,6 +26,7 @@ t3.descripcion as nombreProducto, t3.codigo_barras,
 t4.id_cliente, t4.numero_cedula, t6.descripcion as tipoCedula, t5.correo_electronico, 
 trim(COALESCE(T5.NOMBRE,'') ||' '||COALESCE(T5.PRIMER_APELLIDO,'')||' '||COALESCE(T5.SEGUNDO_APELLIDO,'')) AS NOMBRE,
 t1.total_comprobante, t1.plazo_credito, t1.total_descuentos, t1.total_impuestos, t2.descripcion as descripcionLinea, t1.nombre_cliente_fantasia, t5.direccion,
+t5.aplica_retencion_renta, t5.porcentaje_retencion_renta, round(t1.total_venta_neta * t5.porcentaje_retencion_renta / 100, 2) as monto_retencion,
 t9.descripcion, t1.id_anulacion, t10.motivo_anulacion, t10.numero_consecutivo as consecutivo_anulacion, t10.clave as clave_anulacion, t11.descripcion as estado_anulacion, t12.descripcion as tipoMotivoAnulacion,
 T1.LOGIN, T1.AGENTE, T5.TELEFONO_1, T5.TELEFONO_2, t13.ubicacion as direccionBodega, t13.telefono_1 as telefonoUnoBodega, t13.telefono_2 as telefonoDosBodega, 
 T5.nombre_fantasia as NMBfANT, T1.total_venta_neta, t1.total_descuentos as total_descuentos_factura, t2.monto_total, t1.total_venta
@@ -117,6 +118,9 @@ and t2.es_para_nota_credito = 0]]>
 	<field name="total_impuestos" class="java.math.BigDecimal">
 		<property name="com.jaspersoft.studio.field.label" value="total_impuestos"/>
 	</field>
+	<field name="aplica_retencion_renta" class="java.lang.Integer"/>
+	<field name="porcentaje_retencion_renta" class="java.math.BigDecimal"/>
+	<field name="monto_retencion" class="java.math.BigDecimal"/>
 	<field name="descripcionlinea" class="java.lang.String">
 		<property name="com.jaspersoft.studio.field.label" value="descripcionlinea"/>
 	</field>
@@ -393,7 +397,7 @@ and t2.es_para_nota_credito = 0]]>
 		</band>
 	</detail>
 	<summary>
-		<band height="197" splitType="Stretch">
+		<band height="229" splitType="Stretch">
 			<staticText>
 				<reportElement x="0" y="20" width="79" height="20" uuid="441b8db5-4228-4dfd-8331-64a0d3d587bf"/>
 				<textElement textAlignment="Right" verticalAlignment="Middle">
@@ -502,6 +506,15 @@ and t2.es_para_nota_credito = 0]]>
 					<font size="8"/>
 				</textElement>
 				<textFieldExpression><![CDATA["Para realizar algún cambio de mercadería tiene un máximo de 8 días naturales a partir de la fecha de entrega de la mercadería."]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="0" y="197" width="202" height="32" uuid="32596480-1d68-49ab-9f7c-e4f5a1257f18">
+					<printWhenExpression><![CDATA[$F{aplica_retencion_renta} != null && $F{aplica_retencion_renta}.intValue() == 1 && $F{porcentaje_retencion_renta} != null && $F{monto_retencion} != null]]></printWhenExpression>
+				</reportElement>
+				<textElement textAlignment="Right" verticalAlignment="Top">
+					<font size="8" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA["Retenci\u00f3n de renta " + $F{porcentaje_retencion_renta}.stripTrailingZeros().toPlainString() + "% estimada: " + $P{simbolo} + " " + new java.text.DecimalFormat("#,##0.00").format($F{monto_retencion}) + " - Neto a pagar: " + $P{simbolo} + " " + new java.text.DecimalFormat("#,##0.00").format($F{total_comprobante}.subtract($F{monto_retencion})) + ". Informativo: no forma parte del comprobante electr\u00f3nico."]]></textFieldExpression>
 			</textField>
 		</band>
 	</summary>

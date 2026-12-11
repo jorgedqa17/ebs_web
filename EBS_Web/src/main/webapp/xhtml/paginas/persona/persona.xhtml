@@ -85,6 +85,14 @@
         <p:selectBooleanCheckbox id="chkExonerado" disabled="#{beanPersona.inhabilitaBotones or beanPersona.persona.esExento}" value="#{beanPersona.persona.esExonerado}">
             <p:ajax update=":form_sisadmin:chkExento" listener="#{beanPersona.marcarPersonaExonerada}"  />
         </p:selectBooleanCheckbox>
+        <h:outputText value="Retención renta" />
+        <p:selectBooleanCheckbox id="chkRetencionRenta" disabled="#{beanPersona.inhabilitaBotones}" value="#{beanPersona.persona.aplicaRetencion}">
+            <p:ajax update=":form_sisadmin:txtPorcentajeRetencion" />
+        </p:selectBooleanCheckbox>
+        <h:outputText value="% Retención" />
+        <p:inputText id="txtPorcentajeRetencion" maxlength="5" style="width:60px" disabled="#{beanPersona.inhabilitaBotones or not beanPersona.persona.aplicaRetencion}" value="#{beanPersona.persona.porcentaje_retencion_renta}">
+            <f:convertNumber maxFractionDigits="2" />
+        </p:inputText>
 
         <p:outputLabel id="lblProvinciaNPER" value="#{label['receptor.provincia']}"/>
         <p:selectOneMenu  converter="ConvertidorListaDesplegables" 
