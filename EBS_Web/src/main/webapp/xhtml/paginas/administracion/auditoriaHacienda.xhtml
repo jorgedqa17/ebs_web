@@ -1,0 +1,374 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui:composition  template="/WEB-INF/template.xhtml"
+                 xmlns:p="http://primefaces.org/ui"
+                 xmlns:h="http://java.sun.com/jsf/html"
+                 xmlns:f="http://java.sun.com/jsf/core"
+                 xmlns:ui="http://java.sun.com/jsf/facelets"
+                 xmlns:pt="http://xmlns.jcp.org/jsf/passthrough">
+
+    <ui:define name="title">Auditoría Hacienda</ui:define>
+
+    <ui:define name="head">
+        <style type="text/css">
+            /* Diseño pensado primero para celular (360 px) y ampliado con media queries. */
+            .aud-page { max-width: 1100px; margin: 0 auto; }
+            .aud-h1 { font-size: 1.4em; margin: 0 0 .15em 0; }
+            .aud-sub { color: #546e7a; font-size: .95em; margin-bottom: .8em; }
+            .aud-aviso { background: #fff8e1; border-left: 4px solid #f9a825; padding: .6em .8em; margin-bottom: .8em; border-radius: 3px; }
+            .aud-stats { display: flex; flex-wrap: wrap; gap: .6em; margin-bottom: .8em; }
+            a.aud-stat { flex: 1 1 100%; display: block; min-height: 48px; padding: .6em .9em; border: 1px solid #cfd8dc; border-radius: 6px;
+                         background: #fff; color: #263238; text-decoration: none; }
+            a.aud-stat.sel { border-color: #1565c0; box-shadow: 0 0 0 2px #1565c0 inset; }
+            .aud-stat .n { display: inline-block; min-width: 2.2em; font-size: 1.5em; font-weight: 700; }
+            .aud-filtros { display: grid; grid-template-columns: 1fr; gap: .6em; margin-bottom: .6em; }
+            .aud-campo { display: flex; flex-direction: column; gap: .25em; min-width: 0; }
+            .aud-campo > label { font-size: .9em; font-weight: 600; color: #37474f; }
+            .aud-filtros input.ui-inputfield { width: 100%; box-sizing: border-box; font-size: 16px !important; min-height: 44px; }
+            .aud-filtros .ui-selectonemenu { width: 100% !important; box-sizing: border-box; min-height: 44px; }
+            .aud-filtros .ui-selectonemenu-label { font-size: 16px; padding-top: .7em; }
+            .aud-limpiar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5em;
+                           padding: .4em .6em; margin-bottom: .6em; background: #e3f2fd; border-radius: 4px; }
+            a.aud-card { display: block; margin-bottom: .7em; padding: .8em .9em; border: 1px solid #cfd8dc; border-left-width: 6px; border-radius: 6px;
+                         background: #fff; color: #263238; text-decoration: none; min-height: 48px; }
+            a.aud-card:focus, a.aud-stat:focus, .aud-btn:focus { outline: 3px solid #1565c0; outline-offset: 2px; }
+            a.aud-card.aud-alta { border-left-color: #c62828; }
+            a.aud-card.aud-media { border-left-color: #ef6c00; }
+            a.aud-card.aud-baja { border-left-color: #607d8b; }
+            .aud-fila { display: flex; flex-wrap: wrap; gap: .4em; margin-bottom: .35em; align-items: center; }
+            .aud-badge { padding: .15em .6em; border-radius: 10px; font-size: .85em; font-weight: 700; color: #fff; }
+            .aud-badge.aud-alta { background: #c62828; }
+            .aud-badge.aud-media { background: #ef6c00; }
+            .aud-badge.aud-baja { background: #546e7a; }
+            .aud-chip { padding: .1em .55em; border-radius: 10px; font-size: .85em; background: #eceff1; color: #37474f; }
+            .aud-nombre { font-size: 1.1em; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+            .aud-titulo { margin-top: .15em; color: #37474f; }
+            .aud-cambio { margin-top: .4em; padding: .35em .6em; background: #e8f5e9; border-radius: 4px; overflow-wrap: anywhere; }
+            .aud-vacio { text-align: center; padding: 2em 1em; color: #546e7a; }
+            .aud-mas { display: block; width: 100%; min-height: 48px; margin: .5em 0 1em 0; }
+            .aud-sidebar { width: 100% !important; max-width: 640px; overflow-y: auto; padding: 1em 1em 6.5em 1em !important; }
+            .aud-d-seccion { margin: .9em 0; }
+            .aud-d-seccion h3 { margin: 0 0 .3em 0; font-size: 1em; color: #546e7a; text-transform: uppercase; letter-spacing: .03em; }
+            .aud-d-texto { font-size: 1.05em; line-height: 1.45; overflow-wrap: anywhere; }
+            .aud-d-cambio { padding: .6em .8em; background: #e8f5e9; border-radius: 4px; overflow-wrap: anywhere; }
+            .aud-evidencia { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; font-size: .95em; margin: 0; }
+            .aud-cand { display: block; margin-bottom: .5em; }
+            .aud-acciones { position: fixed; bottom: 0; right: 0; width: 100%; max-width: 640px; box-sizing: border-box; padding: .7em 1em;
+                            background: #fff; border-top: 1px solid #cfd8dc; display: flex; flex-direction: column; gap: .5em; z-index: 1100; }
+            .aud-btn { min-height: 48px !important; font-size: 1em !important; }
+            .aud-dialogo { width: 94vw !important; max-width: 520px; }
+            .aud-dialogo .ui-inputfield, .aud-dialogo textarea { font-size: 16px !important; }
+            .aud-dialogo-botones { display: flex; flex-direction: column; gap: .5em; margin-top: 1em; }
+            .aud-estado-info { padding: .5em .7em; background: #eceff1; border-radius: 4px; }
+            .aud-medicamento { padding: .7em .8em; border: 1px solid #90caf9; border-radius: 6px; background: #f5faff; }
+            .aud-medicamento .aud-campo { margin-bottom: .6em; }
+            .aud-medicamento input.ui-inputfield { width: 100%; box-sizing: border-box; font-size: 16px !important; min-height: 44px; }
+            .aud-ayuda { color: #546e7a; font-size: .9em; margin: .2em 0 .6em 0; }
+            .aud-sr { position: absolute; left: -9999px; }
+
+            @media (min-width: 640px) {
+                a.aud-stat { flex: 1 1 0; }
+                .aud-filtros { grid-template-columns: 1fr 1fr; }
+                .aud-campo-buscar { grid-column: 1 / -1; }
+                .aud-acciones { flex-direction: row-reverse; flex-wrap: wrap; }
+                .aud-acciones .aud-btn { flex: 1 1 auto; }
+                .aud-dialogo-botones { flex-direction: row-reverse; }
+                .aud-dialogo-botones .aud-btn { flex: 1 1 0; }
+            }
+            @media (min-width: 1024px) {
+                .aud-h1 { font-size: 1.6em; }
+                .aud-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .8em; }
+                .aud-filtros { grid-template-columns: 2fr 1fr 1fr 1.4fr; }
+                .aud-campo-buscar { grid-column: auto; }
+            }
+        </style>
+    </ui:define>
+
+    <ui:define name="content">
+        <div class="aud-page">
+            <p:messages id="msgAud" for="msgAud" showDetail="false" closable="true" />
+
+            <h:panelGroup rendered="#{!beanAuditoriaHacienda.autorizado}" layout="block">
+                <div class="card">
+                    <h1 class="aud-h1">Auditoría Hacienda</h1>
+                    <p>No tiene permiso para ver esta pantalla. Solicítelo al administrador del sistema.</p>
+                </div>
+            </h:panelGroup>
+
+            <h:panelGroup id="panelAud" rendered="#{beanAuditoriaHacienda.autorizado}" layout="block">
+                <div class="card">
+                    <h1 class="aud-h1">Auditoría Hacienda</h1>
+                    <div class="aud-sub">
+                        <h:outputText rendered="#{beanAuditoriaHacienda.ultimaCorrida != null}"
+                                      value="Última revisión: #{beanAuditoriaHacienda.ultimaCorrida}" />
+                        <h:outputText rendered="#{beanAuditoriaHacienda.ultimaCorrida == null}"
+                                      value="Aún no se ha ejecutado la revisión nocturna." />
+                    </div>
+                    <h:panelGroup rendered="#{beanAuditoriaHacienda.corridaParcial}" layout="block" styleClass="aud-aviso" pt:role="alert">
+                        La última revisión quedó incompleta porque Hacienda no respondió. No se cerró ningún hallazgo automáticamente.
+                    </h:panelGroup>
+
+                    <div class="aud-stats">
+                        <p:commandLink process="@this" actionListener="#{beanAuditoriaHacienda.verTarjeta('')}" update=":form_sisadmin:panelAud"
+                                       styleClass="aud-stat #{beanAuditoriaHacienda.filtroTarjeta eq '' and beanAuditoriaHacienda.filtroEstado eq 'PENDIENTE' ? 'sel' : ''}">
+                            <span class="n">#{beanAuditoriaHacienda.pendientes}</span> Pendientes
+                        </p:commandLink>
+                        <p:commandLink process="@this" actionListener="#{beanAuditoriaHacienda.verTarjeta('ALTA')}" update=":form_sisadmin:panelAud"
+                                       styleClass="aud-stat #{beanAuditoriaHacienda.filtroTarjeta eq 'ALTA' ? 'sel' : ''}">
+                            <span class="n">#{beanAuditoriaHacienda.altas}</span> Prioridad alta
+                        </p:commandLink>
+                        <p:commandLink process="@this" actionListener="#{beanAuditoriaHacienda.verTarjeta('RECIENTES')}" update=":form_sisadmin:panelAud"
+                                       styleClass="aud-stat #{beanAuditoriaHacienda.filtroTarjeta eq 'RECIENTES' ? 'sel' : ''}">
+                            <span class="n">#{beanAuditoriaHacienda.recientes}</span> Rechazos de ayer y hoy
+                        </p:commandLink>
+                    </div>
+
+                    <!-- Filtros siempre visibles: 1 columna en celular, 2 en tablet, 1 fila en escritorio -->
+                    <div class="aud-filtros" role="search">
+                        <div class="aud-campo aud-campo-buscar">
+                            <p:outputLabel for="filtroTexto" value="Buscar" />
+                            <p:inputText id="filtroTexto" value="#{beanAuditoriaHacienda.filtroTexto}" placeholder="Producto, cliente, CAByS o factura">
+                                <p:ajax event="keyup" delay="600" listener="#{beanAuditoriaHacienda.filtrar}"
+                                        update=":form_sisadmin:panelLista :form_sisadmin:panelLimpiar" />
+                            </p:inputText>
+                        </div>
+                        <div class="aud-campo">
+                            <p:outputLabel for="filtroEstado" value="Estado" />
+                            <p:selectOneMenu id="filtroEstado" value="#{beanAuditoriaHacienda.filtroEstado}">
+                                <f:selectItem itemLabel="Pendientes" itemValue="PENDIENTE" />
+                                <f:selectItem itemLabel="Aplicados" itemValue="APLICADO" />
+                                <f:selectItem itemLabel="Ignorados" itemValue="IGNORADO" />
+                                <f:selectItem itemLabel="Resueltos" itemValue="RESUELTO" />
+                                <f:selectItem itemLabel="Todos" itemValue="" />
+                                <p:ajax listener="#{beanAuditoriaHacienda.filtrar}" update=":form_sisadmin:panelAud" />
+                            </p:selectOneMenu>
+                        </div>
+                        <div class="aud-campo">
+                            <p:outputLabel for="filtroEntidad" value="Tipo" />
+                            <p:selectOneMenu id="filtroEntidad" value="#{beanAuditoriaHacienda.filtroEntidad}">
+                                <f:selectItem itemLabel="Todos" itemValue="" />
+                                <f:selectItem itemLabel="Productos" itemValue="PRODUCTO" />
+                                <f:selectItem itemLabel="Clientes" itemValue="CLIENTE" />
+                                <f:selectItem itemLabel="Facturas" itemValue="FACTURA" />
+                                <p:ajax listener="#{beanAuditoriaHacienda.filtrar}" update=":form_sisadmin:panelAud" />
+                            </p:selectOneMenu>
+                        </div>
+                        <div class="aud-campo">
+                            <p:outputLabel for="filtroRegla" value="Problema" />
+                            <p:selectOneMenu id="filtroRegla" value="#{beanAuditoriaHacienda.filtroRegla}">
+                                <f:selectItem itemLabel="Todos" itemValue="" />
+                                <f:selectItems value="#{beanAuditoriaHacienda.reglas}" var="r" itemValue="#{r[0]}" itemLabel="#{r[1]}" />
+                                <p:ajax listener="#{beanAuditoriaHacienda.filtrar}" update=":form_sisadmin:panelAud" />
+                            </p:selectOneMenu>
+                        </div>
+                    </div>
+                    <h:panelGroup id="panelLimpiar" layout="block">
+                        <h:panelGroup rendered="#{beanAuditoriaHacienda.filtrosActivos gt 0}" layout="block" styleClass="aud-limpiar">
+                            <span>#{beanAuditoriaHacienda.filtrosActivos} filtro(s) activo(s) · #{beanAuditoriaHacienda.total} resultado(s)</span>
+                            <p:commandButton value="Quitar filtros" icon="fa fa-times" process="@this" actionListener="#{beanAuditoriaHacienda.limpiarFiltros}"
+                                             update=":form_sisadmin:panelAud" styleClass="aud-btn ui-priority-secondary" />
+                        </h:panelGroup>
+                    </h:panelGroup>
+                </div>
+
+                <h:panelGroup id="panelLista" layout="block">
+                    <h:panelGroup rendered="#{empty beanAuditoriaHacienda.hallazgos}" layout="block" styleClass="aud-vacio card">
+                        <i class="fa fa-check-circle" style="font-size: 2.5em; color: #2e7d32;" aria-hidden="true"></i>
+                        <p style="font-size: 1.1em;">No hay hallazgos con estos filtros.</p>
+                    </h:panelGroup>
+
+                    <div class="aud-lista" role="list">
+                        <ui:repeat value="#{beanAuditoriaHacienda.hallazgos}" var="h">
+                            <p:commandLink process="@this" actionListener="#{beanAuditoriaHacienda.abrirDetalle(h.idHallazgo)}"
+                                           update=":form_sisadmin:panelDetalleAud" oncomplete="PF('detalleAud').show()"
+                                           styleClass="aud-card #{h.claseSeveridad}" pt:role="listitem">
+                                <span class="aud-fila">
+                                    <span class="aud-badge #{h.claseSeveridad}">#{h.severidadTexto}</span>
+                                    <span class="aud-chip">#{h.entidadTexto}</span>
+                                    <span class="aud-chip">#{h.origenTexto}</span>
+                                    <h:panelGroup rendered="#{!h.pendiente}"><span class="aud-chip">#{h.estado}</span></h:panelGroup>
+                                </span>
+                                <span class="aud-nombre">#{h.nombreEntidad}</span><br/>
+                                <span class="aud-titulo">#{h.titulo}</span>
+                                <h:panelGroup rendered="#{h.propuestaAplicable and h.pendiente}">
+                                    <span class="aud-cambio" style="display: block;">Cambio sugerido: #{h.valorActual} → #{h.valorPropuesto eq 'NULL' ? '(vacío)' : h.valorPropuesto}</span>
+                                </h:panelGroup>
+                            </p:commandLink>
+                        </ui:repeat>
+                    </div>
+
+                    <h:panelGroup rendered="#{beanAuditoriaHacienda.hayMas}" layout="block">
+                        <p:commandButton value="Cargar más (#{beanAuditoriaHacienda.hallazgos.size()} de #{beanAuditoriaHacienda.total})"
+                                         process="@this" actionListener="#{beanAuditoriaHacienda.cargarMas}" update=":form_sisadmin:panelLista"
+                                         styleClass="aud-mas aud-btn ui-priority-secondary" />
+                    </h:panelGroup>
+                </h:panelGroup>
+            </h:panelGroup>
+
+            <!-- Detalle: lateral en escritorio, pantalla completa en celular -->
+            <p:sidebar widgetVar="detalleAud" position="right" baseZIndex="1000" styleClass="aud-sidebar" blockScroll="true"
+                       rendered="#{beanAuditoriaHacienda.autorizado}">
+                <h:panelGroup id="panelDetalleAud" layout="block">
+                    <h:panelGroup rendered="#{beanAuditoriaHacienda.seleccionado != null}" layout="block">
+                        <div class="aud-fila">
+                            <span class="aud-badge #{beanAuditoriaHacienda.seleccionado.claseSeveridad}">#{beanAuditoriaHacienda.seleccionado.severidadTexto}</span>
+                            <span class="aud-chip">#{beanAuditoriaHacienda.seleccionado.entidadTexto}</span>
+                            <span class="aud-chip">#{beanAuditoriaHacienda.seleccionado.origenTexto}</span>
+                        </div>
+                        <h2 class="aud-nombre" style="margin: .2em 0;">#{beanAuditoriaHacienda.seleccionado.nombreEntidad}</h2>
+                        <div class="aud-titulo">#{beanAuditoriaHacienda.seleccionado.titulo}</div>
+
+                        <h:panelGroup rendered="#{!beanAuditoriaHacienda.seleccionado.pendiente}" layout="block" styleClass="aud-d-seccion aud-estado-info">
+                            Estado: <b>#{beanAuditoriaHacienda.seleccionado.estado}</b>
+                            <h:outputText rendered="#{beanAuditoriaHacienda.seleccionado.usuarioEstado != null}" value=" por #{beanAuditoriaHacienda.seleccionado.usuarioEstado}" />
+                            <h:outputText rendered="#{beanAuditoriaHacienda.seleccionado.fechaEstado != null}" value=" el ">
+                            </h:outputText>
+                            <h:outputText rendered="#{beanAuditoriaHacienda.seleccionado.fechaEstado != null}" value="#{beanAuditoriaHacienda.seleccionado.fechaEstado}">
+                                <f:convertDateTime pattern="dd/MM/yyyy HH:mm" timeZone="America/Costa_Rica" />
+                            </h:outputText>.
+                            <h:outputText rendered="#{beanAuditoriaHacienda.seleccionado.comentario != null}" value=" #{beanAuditoriaHacienda.seleccionado.comentario}" />
+                        </h:panelGroup>
+
+                        <div class="aud-d-seccion">
+                            <h3>¿Qué pasa?</h3>
+                            <div class="aud-d-texto">#{beanAuditoriaHacienda.seleccionado.motivo}</div>
+                        </div>
+
+                        <div class="aud-d-seccion">
+                            <h3>¿Qué se propone?</h3>
+                            <div class="aud-d-texto">#{beanAuditoriaHacienda.seleccionado.propuesta}</div>
+                            <h:panelGroup rendered="#{beanAuditoriaHacienda.seleccionado.propuestaAplicable}" layout="block" styleClass="aud-d-cambio" style="margin-top: .5em;">
+                                Cambio: <b>#{beanAuditoriaHacienda.seleccionado.valorActual}</b> → <b>#{beanAuditoriaHacienda.seleccionado.valorPropuesto eq 'NULL' ? '(vacío)' : beanAuditoriaHacienda.seleccionado.valorPropuesto}</b>
+                            </h:panelGroup>
+                        </div>
+
+                        <!-- Registro de medicamento (-402): se completa aquí mismo y se guarda en el producto -->
+                        <h:panelGroup id="panelMedicamento" layout="block" styleClass="aud-d-seccion aud-medicamento"
+                                      rendered="#{beanAuditoriaHacienda.editarMedicamento or beanAuditoriaHacienda.faltanColumnasMedicamento}">
+                            <h3>Datos del medicamento</h3>
+                            <h:panelGroup rendered="#{beanAuditoriaHacienda.faltanColumnasMedicamento}" layout="block" styleClass="aud-aviso">
+                                Para registrar estos datos falta ejecutar en la base de datos el script producto_registro_medicamento.sql.
+                            </h:panelGroup>
+                            <h:panelGroup rendered="#{beanAuditoriaHacienda.editarMedicamento}" layout="block">
+                                <p:messages id="msgMed" for="msgMed" showDetail="false" closable="true" />
+                                <div class="aud-campo">
+                                    <p:outputLabel for="registroMed" value="Registro sanitario (Ministerio de Salud)" />
+                                    <p:inputText id="registroMed" value="#{beanAuditoriaHacienda.registroMedicamento}" maxlength="100"
+                                                 placeholder="Número de registro del producto" />
+                                </div>
+                                <div class="aud-campo">
+                                    <p:outputLabel for="formaMed" value="Forma farmacéutica (código de Hacienda, hasta 3 caracteres)" />
+                                    <p:inputText id="formaMed" value="#{beanAuditoriaHacienda.formaFarmaceutica}" maxlength="3"
+                                                 placeholder="Código" style="text-transform: uppercase;" />
+                                </div>
+                                <p class="aud-ayuda">Se guarda en el producto y viaja en las próximas facturas. Queda a su nombre y puede deshacerse.</p>
+                                <p:commandButton value="Guardar datos del medicamento" icon="fa fa-save" styleClass="aud-btn" style="width: 100%;"
+                                                 process="@this :form_sisadmin:panelMedicamento" actionListener="#{beanAuditoriaHacienda.guardarMedicamento}"
+                                                 update=":form_sisadmin:panelMedicamento :form_sisadmin:panelAud :form_sisadmin:msgAud" />
+                            </h:panelGroup>
+                        </h:panelGroup>
+
+                        <h:panelGroup rendered="#{beanAuditoriaHacienda.seleccionado.pendiente and not empty beanAuditoriaHacienda.candidatos}" layout="block" styleClass="aud-d-seccion">
+                            <h3>Opciones de reemplazo</h3>
+                            <ui:repeat value="#{beanAuditoriaHacienda.candidatos}" var="c">
+                                <p:commandButton process="@this" actionListener="#{beanAuditoriaHacienda.prepararCandidato(c[0])}"
+                                                 update=":form_sisadmin:panelConfirmAud" oncomplete="PF('detalleAud').hide();PF('confirmAud').show()"
+                                                 value="#{c[1]} — #{c[2]}" styleClass="aud-cand aud-btn ui-priority-secondary"
+                                                 style="width: 100%; text-align: left; white-space: normal; height: auto;" />
+                            </ui:repeat>
+                        </h:panelGroup>
+
+                        <p:fieldset legend="Evidencia" toggleable="true" collapsed="true" toggleSpeed="150" styleClass="aud-d-seccion"
+                                    rendered="#{not empty beanAuditoriaHacienda.seleccionado.evidencia}">
+                            <pre class="aud-evidencia">#{beanAuditoriaHacienda.seleccionado.evidencia}</pre>
+                        </p:fieldset>
+
+                        <div class="aud-d-seccion">
+                            <h3>Datos</h3>
+                            <div class="aud-d-texto">
+                                Rechazos registrados: #{beanAuditoriaHacienda.seleccionado.rechazos}
+                                <h:outputText rendered="#{beanAuditoriaHacienda.seleccionado.codigoRechazo != null}" value=" · Códigos: #{beanAuditoriaHacienda.seleccionado.codigoRechazo}" /><br/>
+                                Ventas en 90 días: #{beanAuditoriaHacienda.seleccionado.ventas90d}
+                            </div>
+                        </div>
+
+                        <!-- Barra de acciones fija abajo (siempre al alcance del pulgar) -->
+                        <div class="aud-acciones">
+                            <p:commandButton value="Aplicar propuesta" icon="fa fa-check" styleClass="aud-btn"
+                                             rendered="#{beanAuditoriaHacienda.seleccionado.pendiente and beanAuditoriaHacienda.seleccionado.propuestaAplicable}"
+                                             process="@this" actionListener="#{beanAuditoriaHacienda.prepararAplicar}"
+                                             update=":form_sisadmin:panelConfirmAud" oncomplete="PF('detalleAud').hide();PF('confirmAud').show()" />
+                            <p:commandButton value="Deshacer el cambio" icon="fa fa-undo" styleClass="aud-btn"
+                                             rendered="#{beanAuditoriaHacienda.seleccionado.aplicado}"
+                                             process="@this" actionListener="#{beanAuditoriaHacienda.deshacer}"
+                                             update=":form_sisadmin:panelAud :form_sisadmin:msgAud" />
+                            <p:commandButton value="Reabrir" icon="fa fa-repeat" styleClass="aud-btn"
+                                             rendered="#{beanAuditoriaHacienda.seleccionado.estado eq 'IGNORADO' or beanAuditoriaHacienda.seleccionado.estado eq 'RESUELTO'}"
+                                             process="@this" actionListener="#{beanAuditoriaHacienda.reabrir}"
+                                             update=":form_sisadmin:panelAud :form_sisadmin:msgAud" />
+                            <p:commandButton value="Ya lo corregí" icon="fa fa-wrench" styleClass="aud-btn ui-priority-secondary"
+                                             rendered="#{beanAuditoriaHacienda.seleccionado.pendiente}" type="button" onclick="PF('detalleAud').hide();PF('resolverAud').show()" />
+                            <p:commandButton value="Ignorar" icon="fa fa-eye-slash" styleClass="aud-btn ui-priority-secondary"
+                                             rendered="#{beanAuditoriaHacienda.seleccionado.pendiente}" type="button" onclick="PF('detalleAud').hide();PF('ignorarAud').show()" />
+                            <p:commandButton value="Cerrar" icon="fa fa-times" styleClass="aud-btn ui-priority-secondary" type="button" onclick="PF('detalleAud').hide()" />
+                        </div>
+                    </h:panelGroup>
+                </h:panelGroup>
+            </p:sidebar>
+
+            <!-- Confirmación con el cambio concreto -->
+            <p:dialog widgetVar="confirmAud" modal="true" responsive="true" fitViewport="true" draggable="false" resizable="false"
+                      header="Confirmar el cambio" styleClass="aud-dialogo" closeOnEscape="true" rendered="#{beanAuditoriaHacienda.autorizado}">
+                <h:panelGroup id="panelConfirmAud" layout="block">
+                    <p class="aud-d-texto">#{beanAuditoriaHacienda.textoConfirmacion}</p>
+                    <p style="color: #546e7a;">Quedará registrado a su nombre y podrá deshacerse mientras el dato no cambie.</p>
+                    <div class="aud-dialogo-botones">
+                        <p:commandButton value="Aplicar cambio" icon="fa fa-check" styleClass="aud-btn" process="@this"
+                                         actionListener="#{beanAuditoriaHacienda.aplicar}"
+                                         update=":form_sisadmin:panelAud :form_sisadmin:msgAud" />
+                        <p:commandButton value="Cancelar" type="button" styleClass="aud-btn ui-priority-secondary" onclick="PF('confirmAud').hide();PF('detalleAud').show()" />
+                    </div>
+                </h:panelGroup>
+            </p:dialog>
+
+            <!-- Ignorar: pide el motivo -->
+            <p:dialog widgetVar="ignorarAud" modal="true" responsive="true" fitViewport="true" draggable="false" resizable="false"
+                      header="Ignorar este hallazgo" styleClass="aud-dialogo" closeOnEscape="true" rendered="#{beanAuditoriaHacienda.autorizado}">
+                <p class="aud-d-texto">Indique por qué se ignora; así el equipo sabe que fue una decisión.</p>
+                <h:panelGroup id="panelIgnorarCampos" layout="block">
+                <p:selectOneMenu value="#{beanAuditoriaHacienda.motivoRapido}" style="width: 100%; min-height: 44px;">
+                    <f:selectItem itemLabel="Elegir un motivo…" itemValue="" noSelectionOption="true" />
+                    <f:selectItem itemLabel="Exención legal válida" itemValue="Exención legal válida" />
+                    <f:selectItem itemLabel="Ya se corrigió en otro lugar" itemValue="Ya se corrigió en otro lugar" />
+                    <f:selectItem itemLabel="No aplica a nuestro caso" itemValue="No aplica a nuestro caso" />
+                    <f:selectItem itemLabel="Se revisará más adelante" itemValue="Se revisará más adelante" />
+                    <f:selectItem itemLabel="Otro" itemValue="Otro" />
+                </p:selectOneMenu>
+                <p:inputTextarea value="#{beanAuditoriaHacienda.motivoIgnorar}" rows="3" placeholder="Detalle (opcional si eligió un motivo)"
+                                 pt:aria-label="Detalle del motivo" style="width: 100%; margin-top: .6em;" />
+                </h:panelGroup>
+                <div class="aud-dialogo-botones">
+                    <p:commandButton value="Ignorar hallazgo" icon="fa fa-eye-slash" styleClass="aud-btn" process="@this :form_sisadmin:panelIgnorarCampos"
+                                     actionListener="#{beanAuditoriaHacienda.ignorar}"
+                                     update=":form_sisadmin:panelAud :form_sisadmin:msgAud" />
+                    <p:commandButton value="Cancelar" type="button" styleClass="aud-btn ui-priority-secondary" onclick="PF('ignorarAud').hide();PF('detalleAud').show()" />
+                </div>
+            </p:dialog>
+
+            <!-- Ya lo corregí a mano -->
+            <p:dialog widgetVar="resolverAud" modal="true" responsive="true" fitViewport="true" draggable="false" resizable="false"
+                      header="Marcar como resuelto" styleClass="aud-dialogo" closeOnEscape="true" rendered="#{beanAuditoriaHacienda.autorizado}">
+                <p class="aud-d-texto">Use esto cuando ya corrigió el dato por su cuenta (por ejemplo, en el mantenimiento de productos).</p>
+                <h:panelGroup id="panelResolverCampos" layout="block">
+                <p:inputTextarea value="#{beanAuditoriaHacienda.comentarioResuelto}" rows="3" placeholder="Comentario (opcional)"
+                                 pt:aria-label="Comentario" style="width: 100%;" />
+                </h:panelGroup>
+                <div class="aud-dialogo-botones">
+                    <p:commandButton value="Marcar resuelto" icon="fa fa-check" styleClass="aud-btn" process="@this :form_sisadmin:panelResolverCampos"
+                                     actionListener="#{beanAuditoriaHacienda.resolver}"
+                                     update=":form_sisadmin:panelAud :form_sisadmin:msgAud" />
+                    <p:commandButton value="Cancelar" type="button" styleClass="aud-btn ui-priority-secondary" onclick="PF('resolverAud').hide();PF('detalleAud').show()" />
+                </div>
+            </p:dialog>
+        </div>
+    </ui:define>
+</ui:composition>
