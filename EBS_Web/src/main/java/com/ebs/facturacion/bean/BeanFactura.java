@@ -936,6 +936,9 @@ public class BeanFactura {
 
                 }
 
+                // Misma fórmula con que se guardó la línea (marca calculo_exacto): los totales del encabezado
+                // se recalculan con estas líneas y deben coincidir con lo ya guardado/emitido.
+                productoDelDetalle.setCalculoHistorico(detalleFactura.esCalculoHistorico());
                 productoDelDetalle.calcularMontos();
 
                 listaProductoPorFacturar.add(productoDelDetalle);
@@ -1071,6 +1074,8 @@ public class BeanFactura {
 
                 }
 
+                // La factura de reemplazo conserva la fórmula de la factura rechazada (marca calculo_exacto)
+                productoDelDetalle.setCalculoHistorico(detalleFactura.esCalculoHistorico());
                 productoDelDetalle.calcularMontos();
 
                 listaProductoPorFacturar.add(productoDelDetalle);
@@ -1527,6 +1532,8 @@ public class BeanFactura {
                         detalleFactura.setSub_total(modeloProducto.getSubTotal());
                         detalleFactura.setId_tipo_precio(modeloProducto.getIdTipPrecioSeleccionado());
                         detalleFactura.setTotal_linea(modeloProducto.getMontoTotalLinea());
+                        // Se guarda la fórmula con que REALMENTE se calcularon los montos de esta línea
+                        detalleFactura.setCalculo_exacto(modeloProducto.isCalculoHistorico() ? 0 : 1);
                         detalleFactura.setEs_para_nota_credito(LineaDetalleEstado.PARA_NOTA_CREDITO_QUITAR.getEstadoLineaDetalle());
                         detalleFactura.setEs_para_nota_debito(LineaDetalleEstado.PARA_NOTA_DEBITO_QUITAR.getEstadoLineaDetalle());
                         detalleFactura.setId_estado(EstadosLineasFactura.NORMAL.getEstadoLineaFactura());
@@ -1664,6 +1671,8 @@ public class BeanFactura {
                             detalleFactura.setSub_total(modeloProducto.getSubTotal());
                             detalleFactura.setId_tipo_precio(modeloProducto.getIdTipPrecioSeleccionado());
                             detalleFactura.setTotal_linea(modeloProducto.getMontoTotalLinea());
+                            // Se guarda la fórmula con que REALMENTE se calcularon los montos de esta línea
+                            detalleFactura.setCalculo_exacto(modeloProducto.isCalculoHistorico() ? 0 : 1);
                             detalleFactura.setEs_para_nota_credito(LineaDetalleEstado.PARA_NOTA_CREDITO_QUITAR.getEstadoLineaDetalle());
                             detalleFactura.setId_tipo_tarifa(modeloProducto.getProducto().getInd_exento().equals(Indicadores.EXENTO_SI.getIndicador()) ? null : modeloProducto.getIdTipoTarifaSeleccionada());
 

@@ -9,6 +9,7 @@ import com.ebs.constantes.enums.Indicadores;
 import com.ebs.entidades.DetalleFactura;
 import com.ebs.entidades.Producto;
 import com.ebs.entidades.TipoTarifaImpuesto;
+import com.powersystem.utilitario.PorcentajeUtil;
 import java.math.BigDecimal;
 import lombok.Getter;
 import lombok.Setter;
@@ -86,19 +87,24 @@ public class LineaDetalleFactura {
     @Setter
     private ExoneracionLinea exoneracionLinea;
 
+    /** La línea sale de una factura ya guardada: se usa la fórmula con que se emitió (marca en detalle_factura). */
+    private boolean esCalculoHistorico() {
+        return detalleFactura == null || detalleFactura.esCalculoHistorico();
+    }
+
     public void calcularImpuesto() {
         totalImpuesto = new BigDecimal("0.0");
         if (Impuesto != null) {
-            Float imp = Float.parseFloat(Impuesto.getPorcentajeImpuesto().toString()) / 100f;
-            totalImpuesto = SubTotal.multiply(new BigDecimal(imp)).setScale(3, BigDecimal.ROUND_HALF_EVEN);
+            BigDecimal imp = PorcentajeUtil.factor(Impuesto.getPorcentajeImpuesto(), esCalculoHistorico());
+            totalImpuesto = SubTotal.multiply(imp).setScale(3, BigDecimal.ROUND_HALF_EVEN);
         }
     }
 
     public void calcularExoneracion() {
         if (producto.getPersonaAsociada() != null && (producto.getPersonaAsociada().getEs_exonerado().equals(Indicadores.EXONERADO_SI.getIndicador())) && (exoneracionLinea != null)) {
 
-            Float exon = Float.parseFloat(exoneracionLinea.getPorcentaje_exonerado().toString()) / 100f;
-            totalExoneracion = totalImpuesto.multiply(new BigDecimal(exon)).setScale(3, BigDecimal.ROUND_HALF_EVEN);
+            BigDecimal exon = PorcentajeUtil.factor(exoneracionLinea.getPorcentaje_exonerado(), esCalculoHistorico());
+            totalExoneracion = totalImpuesto.multiply(exon).setScale(3, BigDecimal.ROUND_HALF_EVEN);
 
             totalImpuestoNeto = totalImpuesto.subtract(totalExoneracion);
         }

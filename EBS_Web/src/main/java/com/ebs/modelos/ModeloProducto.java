@@ -34,6 +34,7 @@ import com.ebs.entidades.Parametro;
 import com.ebs.entidades.Persona;
 import com.ebs.entidades.TipoTarifaImpuesto;
 import com.powersystem.productos.servicios.ServicioProducto;
+import com.powersystem.utilitario.PorcentajeUtil;
 
 /**
  *
@@ -385,13 +386,18 @@ public class ModeloProducto {
         return producto.getInd_exento().equals(1) ? "Si" : "No";
     }
 
+    /** true = línea tomada de una factura ya emitida: se calcula con la fórmula histórica para que coincida con lo guardado. */
+    @Getter
+    @Setter
+    private boolean calculoHistorico = false;
+
     public void calcularExoneracion() {
         totalImpuestoNeto = new BigDecimal("0.0");
         totalExoneracion = new BigDecimal("0.0");
         if (esPersonaExonerada && (exoneracionLinea != null)) {
 
-            Float exon = Float.parseFloat(exoneracionLinea.getPorcentaje_exonerado().toString()) / 100f;
-            totalExoneracion = subTotal.multiply(new BigDecimal(exon)).setScale(3, BigDecimal.ROUND_HALF_EVEN);
+            BigDecimal exon = PorcentajeUtil.factor(exoneracionLinea.getPorcentaje_exonerado(), calculoHistorico);
+            totalExoneracion = subTotal.multiply(exon).setScale(3, BigDecimal.ROUND_HALF_EVEN);
 
             totalImpuestoNeto = totalImpuesto.subtract(totalExoneracion);
         }
@@ -406,11 +412,11 @@ public class ModeloProducto {
         boolean resultado = true;
         if (indicadorValidarPrecio.equals(Generico.SI.getValor())) {
 
-            Float valorGanancia = Float.parseFloat(porcentajeGanacia) / 100f;
+            BigDecimal valorGanancia = PorcentajeUtil.factor(porcentajeGanacia);
 
             BigDecimal precioBase = this.listaTiposPrecio.stream().filter(elemento -> elemento.getId_tipo().equals(TiposPrecios.PRECIO_BASE.getTipoPrecio())).findAny().get().getPrecio();
 
-            BigDecimal precioComparacion = (precioBase.multiply(new BigDecimal(valorGanancia))).add(precioBase);
+            BigDecimal precioComparacion = (precioBase.multiply(valorGanancia)).add(precioBase);
             if (this.precio.compareTo(precioComparacion) < 0) {
                 resultado = false;
             }
@@ -424,8 +430,8 @@ public class ModeloProducto {
         if (descuento == null) {
             descuento = 0;
         }
-        Float desc = Float.parseFloat(descuento.toString()) / 100f;
-        montoDescuento = montoTotal.multiply(new BigDecimal(desc)).setScale(3, BigDecimal.ROUND_HALF_EVEN);;
+        BigDecimal desc = PorcentajeUtil.factor(descuento, calculoHistorico);
+        montoDescuento = montoTotal.multiply(desc).setScale(3, BigDecimal.ROUND_HALF_EVEN);
     }
 
     public void calcularSubTotal() {
@@ -439,8 +445,8 @@ public class ModeloProducto {
         if (impuesto != null && (Indicadores.EXENTO_NO.getIndicador().equals(producto.getInd_exento())) && !this.esPersonaExenta
                 && tipoTarifaImpuesto != null) {
 
-            Float imp = Float.parseFloat(tipoTarifaImpuesto.getValor().toString()) / 100f;
-            totalImpuesto = subTotal.multiply(new BigDecimal(imp)).setScale(3, BigDecimal.ROUND_HALF_EVEN);
+            BigDecimal imp = PorcentajeUtil.factor(tipoTarifaImpuesto.getValor(), calculoHistorico);
+            totalImpuesto = subTotal.multiply(imp).setScale(3, BigDecimal.ROUND_HALF_EVEN);
 
         }
     }

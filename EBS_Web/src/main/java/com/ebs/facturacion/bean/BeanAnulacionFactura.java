@@ -225,6 +225,8 @@ public class BeanAnulacionFactura {
                         servicioProducto.obtenerTipoTarifaImpuesto(detalleFactura.getId_tipo_tarifa()),
                         personaEdicionFactura,
                         listaTiposTarifa);
+                // Se recalcula con la misma fórmula con que se emitió la línea (marca calculo_exacto en detalle_factura)
+                productoDelDetalle.setCalculoHistorico(detalleFactura.esCalculoHistorico());
 
                 detalleFacturaEdicion.setInd_exento(detalleFactura.getEs_linea_exenta());
                 detalleFacturaEdicion.setInd_exonerado(detalleFactura.getEs_linea_exonerada());

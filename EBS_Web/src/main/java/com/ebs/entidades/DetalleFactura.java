@@ -104,4 +104,13 @@ public class DetalleFactura implements Serializable {
 
     @Column(name = "es_linea_exenta")
     private Integer es_linea_exenta;
+
+    /** 0 = montos calculados con la fórmula histórica (Float); 1 = fórmula exacta (BigDecimal). Ver PorcentajeUtil. */
+    @Column(name = "calculo_exacto")
+    private Integer calculo_exacto = 0;
+
+    /** true si los montos de esta línea se calcularon con la fórmula histórica (Float). */
+    public boolean esCalculoHistorico() {
+        return !Integer.valueOf(1).equals(calculo_exacto);
+    }
 }

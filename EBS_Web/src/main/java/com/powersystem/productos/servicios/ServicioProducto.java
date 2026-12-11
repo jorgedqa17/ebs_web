@@ -24,6 +24,7 @@ import com.ebs.modelos.ModeloTipoPrecio;
 import com.ebs.modelos.ProductoExistencia;
 import com.ebs.modelos.ProductoSolicitudModelo;
 import com.powersystem.util.ServicioBase;
+import com.powersystem.utilitario.PorcentajeUtil;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -149,8 +150,7 @@ public class ServicioProducto extends ServicioBase {
         if (producto.getId_impuesto() != null && producto.getId_tipo_tarifa_impuesto() != null) {
             TipoTarifaImpuesto tarifaImpuesto = this.obtenerTipoTarifaImpuesto(producto.getId_tipo_tarifa_impuesto());
 
-            Float imp = Float.parseFloat(tarifaImpuesto.getValor().toString()) / 100f;
-            resultado = precio.multiply(new BigDecimal(imp)).setScale(3, BigDecimal.ROUND_HALF_EVEN);
+            resultado = precio.multiply(PorcentajeUtil.factor(tarifaImpuesto.getValor())).setScale(3, BigDecimal.ROUND_HALF_EVEN);
         }
         return resultado;
     }
