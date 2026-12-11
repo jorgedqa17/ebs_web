@@ -252,6 +252,9 @@ public class BeanAnulacionFactura {
 
                 }
 
+                // La nota de crédito revierte los montos emitidos de la línea (los mismos que van en su XML),
+                // no los recalcula desde precio_neto (guardado con 3 decimales). Ver error A19.
+                productoDelDetalle.usarMontosEmitidos(detalleFactura);
                 productoDelDetalle.calcularMontos();
 
                 listaProductoPorFacturar.add(productoDelDetalle);

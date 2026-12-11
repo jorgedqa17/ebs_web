@@ -454,7 +454,40 @@ public class ModeloProducto {
         }
     }
 
+    /**
+     * Montos de la línea tal como se emitió (detalle_factura). Si están, calcularMontos() los usa sin recalcular:
+     * la nota de crédito debe revertir exactamente lo emitido, que es lo que va en su XML (Consultas.obtenerDetalleFactura
+     * en ebs_servicios lee estos mismos campos). Recalcular desde precio_neto falla porque se guarda con 3 decimales
+     * y la línea pudo calcularse con más (ej. 823.5294 x 15 = 12352.941, pero 823.529 x 15 = 12352.935).
+     */
+    @Getter
+    private com.ebs.entidades.DetalleFactura montosEmitidos;
+
+    public void usarMontosEmitidos(com.ebs.entidades.DetalleFactura detalleEmitido) {
+        this.montosEmitidos = (detalleEmitido != null && detalleEmitido.getMonto_total() != null
+                && detalleEmitido.getSub_total() != null && detalleEmitido.getTotal_linea() != null) ? detalleEmitido : null;
+    }
+
+    private static BigDecimal montoOCero(BigDecimal monto) {
+        return monto == null ? new BigDecimal("0.0") : monto;
+    }
+
+    private void aplicarMontosEmitidos() {
+        montoTotal = montosEmitidos.getMonto_total();
+        montoDescuento = montoOCero(montosEmitidos.getTotal_descuento());
+        subTotal = montosEmitidos.getSub_total();
+        totalImpuesto = montoOCero(montosEmitidos.getTotal_impuestos());
+        totalExoneracion = montoOCero(montosEmitidos.getTotal_exonerado());
+        totalImpuestoNeto = montoOCero(montosEmitidos.getTotal_impuesto_neto());
+        montoTotalLinea = montosEmitidos.getTotal_linea();
+    }
+
     public void calcularMontos() {
+
+        if (montosEmitidos != null) {
+            aplicarMontosEmitidos();
+            return;
+        }
 
         if (this.producto.getId_unidad_medida().equals(TipoUnidadMedida.ALQUILER_HABITACIONAL.getUnidadMedida())) {
             BigDecimal salarioComparar = new BigDecimal(salarioBase.getValor()).multiply(new BigDecimal(valorMultiplicacion.getValor()));
