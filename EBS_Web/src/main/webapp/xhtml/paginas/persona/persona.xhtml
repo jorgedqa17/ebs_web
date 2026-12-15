@@ -90,8 +90,8 @@
             <p:ajax update=":form_sisadmin:txtPorcentajeRetencion" />
         </p:selectBooleanCheckbox>
         <h:outputText value="% Retención" />
-        <p:inputText id="txtPorcentajeRetencion" maxlength="5" style="width:60px" disabled="#{beanPersona.inhabilitaBotones or not beanPersona.persona.aplicaRetencion}" value="#{beanPersona.persona.porcentaje_retencion_renta}">
-            <f:convertNumber maxFractionDigits="2" />
+        <p:inputText id="txtPorcentajeRetencion" maxlength="5" converterMessage="El % de retención debe ser un número con punto decimal, por ejemplo 2 o 2.5" style="width:60px" disabled="#{beanPersona.inhabilitaBotones or not beanPersona.persona.aplicaRetencion}" value="#{beanPersona.persona.porcentaje_retencion_renta}">
+            <f:converter converterId="javax.faces.BigDecimal" />
         </p:inputText>
 
         <p:outputLabel id="lblProvinciaNPER" value="#{label['receptor.provincia']}"/>
