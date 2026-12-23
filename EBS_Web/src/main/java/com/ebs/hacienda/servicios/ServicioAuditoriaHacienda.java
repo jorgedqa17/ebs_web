@@ -61,7 +61,7 @@ public class ServicioAuditoriaHacienda extends ServicioBase {
         Number pendientes = (Number) em.createNativeQuery("SELECT count(*) FROM searmedica.auditoria_hacienda WHERE estado = 'PENDIENTE'").getSingleResult();
         Number altas = (Number) em.createNativeQuery("SELECT count(*) FROM searmedica.auditoria_hacienda WHERE estado = 'PENDIENTE' AND severidad = 'ALTA'").getSingleResult();
         Number ayer = (Number) em.createNativeQuery("SELECT count(*) FROM searmedica.auditoria_hacienda WHERE estado = 'PENDIENTE' "
-                + " AND ultimo_rechazo >= (now() AT TIME ZONE 'America/Costa_Rica')::date - 2").getSingleResult();
+                + " AND ultimo_rechazo >= CAST(now() AT TIME ZONE 'America/Costa_Rica' AS date) - 2").getSingleResult();
         List<?> corridas = em.createNativeQuery("SELECT to_char(inicio AT TIME ZONE 'America/Costa_Rica', 'DD/MM/YYYY HH24:MI'), estado "
                 + " FROM searmedica.auditoria_hacienda_corrida WHERE estado <> 'EN_CURSO' ORDER BY id_corrida DESC LIMIT 1").getResultList();
         Object[] corrida = corridas.isEmpty() ? new Object[]{null, null} : (Object[]) corridas.get(0);
@@ -83,7 +83,7 @@ public class ServicioAuditoriaHacienda extends ServicioBase {
         if ("ALTA".equals(tarjeta)) {
             w.append(" AND severidad = 'ALTA' ");
         } else if ("RECIENTES".equals(tarjeta)) {
-            w.append(" AND ultimo_rechazo >= (now() AT TIME ZONE 'America/Costa_Rica')::date - 2 ");
+            w.append(" AND ultimo_rechazo >= CAST(now() AT TIME ZONE 'America/Costa_Rica' AS date) - 2 ");
         }
         String entidad = f.get("entidad");
         if (entidad != null && !entidad.isEmpty()) {
