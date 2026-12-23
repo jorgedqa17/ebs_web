@@ -177,12 +177,17 @@ public class BeanAuditoriaHacienda implements Serializable {
 
     public int getFiltrosActivos() {
         int n = 0;
-        n += filtroTexto == null || filtroTexto.trim().isEmpty() ? 0 : 1;
+        n += vacio(filtroTexto) ? 0 : 1;
         n += "PENDIENTE".equals(filtroEstado) ? 0 : 1;
-        n += filtroEntidad.isEmpty() ? 0 : 1;
-        n += filtroRegla.isEmpty() ? 0 : 1;
-        n += filtroTarjeta.isEmpty() ? 0 : 1;
+        n += vacio(filtroEntidad) ? 0 : 1;
+        n += vacio(filtroRegla) ? 0 : 1;
+        n += vacio(filtroTarjeta) ? 0 : 1;
         return n;
+    }
+
+    /** El web.xml convierte "" en null al enviar (INTERPRET_EMPTY_STRING_SUBMITTED_VALUES_AS_NULL), p. ej. al elegir "Todos". */
+    private static boolean vacio(String s) {
+        return s == null || s.trim().isEmpty();
     }
 
     public boolean isCorridaParcial() {

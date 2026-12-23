@@ -237,14 +237,8 @@ public class ServicioAuditoriaHacienda extends ServicioBase {
             throw new IllegalStateException("El dato cambió desde la revisión (ahora: " + (actual == null ? "vacío" : actual) + "). Actualice la lista.");
         }
 
-        Query update = em.createNativeQuery("UPDATE " + regla[0] + " SET " + regla[2] + " = :nuevo WHERE " + regla[1] + " = :llave");
-        update.setParameter("llave", llave);
-        if ("NULL".equals(nuevo)) {
-            update.setParameter("nuevo", null);
-        } else {
-            update.setParameter("nuevo", numerico ? (Object) Long.valueOf(nuevo) : nuevo);
-        }
-        if (update.executeUpdate() != 1) {
+        Object valorNuevo = "NULL".equals(nuevo) ? null : (numerico ? (Object) Long.valueOf(nuevo) : nuevo);
+        if (actualizarCampo(regla, llave, valorNuevo) != 1) {
             throw new IllegalStateException("No se pudo actualizar el registro.");
         }
         marcar(idHallazgo, "APLICADO", login, null, actual == null ? "vacío" : actual, nuevo);
@@ -309,7 +303,7 @@ public class ServicioAuditoriaHacienda extends ServicioBase {
         }
         Long idProducto = Long.valueOf(h.getIdEntidad());
         String[] antes = datosMedicamento(idProducto);
-        int filas = em.createNativeQuery("UPDATE searmedica.producto SET registro_medicamento = :r, forma_farmaceutica = :f WHERE id_producto = :id")
+        int filas = em.createNativeQuery("UPDATE searmedica.producto SET registro_medicamento = CAST(:r AS VARCHAR), forma_farmaceutica = CAST(:f AS VARCHAR) WHERE id_producto = :id")
                 .setParameter("r", r).setParameter("f", f).setParameter("id", idProducto).executeUpdate();
         if (filas != 1) {
             throw new IllegalStateException("No se encontró el producto.");
@@ -328,7 +322,7 @@ public class ServicioAuditoriaHacienda extends ServicioBase {
         int corte = anterior.lastIndexOf('|');
         String registro = corte < 0 ? anterior : anterior.substring(0, corte);
         String forma = corte < 0 ? "" : anterior.substring(corte + 1);
-        em.createNativeQuery("UPDATE searmedica.producto SET registro_medicamento = :r, forma_farmaceutica = :f WHERE id_producto = :id")
+        em.createNativeQuery("UPDATE searmedica.producto SET registro_medicamento = CAST(:r AS VARCHAR), forma_farmaceutica = CAST(:f AS VARCHAR) WHERE id_producto = :id")
                 .setParameter("r", registro.isEmpty() ? null : registro).setParameter("f", forma.isEmpty() ? null : forma)
                 .setParameter("id", idProducto).executeUpdate();
         marcar(h.getIdHallazgo(), "PENDIENTE", login, "Datos de medicamento deshechos por " + login, null, null);
@@ -368,10 +362,7 @@ public class ServicioAuditoriaHacienda extends ServicioBase {
         }
         String anterior = h.getValorAnterior();
         boolean eraVacio = anterior == null || "vacío".equals(anterior);
-        Query update = em.createNativeQuery("UPDATE " + regla[0] + " SET " + regla[2] + " = :nuevo WHERE " + regla[1] + " = :llave");
-        update.setParameter("llave", llave);
-        update.setParameter("nuevo", eraVacio ? null : (numerico ? (Object) Long.valueOf(anterior) : anterior));
-        update.executeUpdate();
+        actualizarCampo(regla, llave, eraVacio ? null : (numerico ? (Object) Long.valueOf(anterior) : anterior));
         marcar(idHallazgo, "PENDIENTE", login, "Cambio deshecho por " + login, null, null);
         return h.getNombreEntidad() + ": " + h.getCampo() + " vuelve a " + (eraVacio ? "vacío" : anterior);
     }
@@ -414,6 +405,20 @@ public class ServicioAuditoriaHacienda extends ServicioBase {
             throw new IllegalStateException("El hallazgo no existe.");
         }
         return mapear(filas.get(0));
+    }
+
+    /**
+     * UPDATE del campo permitido. Un null va como NULL literal: como parámetro, Hibernate lo envía como bytea y
+     * PostgreSQL lo rechaza en columnas bigint ("is of type bigint but expression is of type bytea").
+     */
+    private int actualizarCampo(String[] regla, Object llave, Object valor) {
+        Query update = em.createNativeQuery("UPDATE " + regla[0] + " SET " + regla[2] + " = " + (valor == null ? "NULL" : ":nuevo")
+                + " WHERE " + regla[1] + " = :llave");
+        update.setParameter("llave", llave);
+        if (valor != null) {
+            update.setParameter("nuevo", valor);
+        }
+        return update.executeUpdate();
     }
 
     private void marcar(Long id, String estado, String login, String comentario, String anterior, String aplicado) {
