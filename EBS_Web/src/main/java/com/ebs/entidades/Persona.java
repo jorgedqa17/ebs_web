@@ -13,6 +13,7 @@ import java.util.List;
 import javax.persistence.Column;
 import javax.persistence.EmbeddedId;
 import javax.persistence.Entity;
+import javax.persistence.PostLoad;
 import javax.persistence.Table;
 import javax.persistence.Transient;
 import lombok.Data;
@@ -296,16 +297,37 @@ public class Persona implements Serializable {
         return es_exonerado;
     }
 
+    /**
+     * También actualiza el indicador {@link #esExonerado} que usa la pantalla:
+     * si quedan distintos, al guardar el mantenimiento se pierde la marca.
+     */
     public void setEs_exonerado(Integer es_exonerado) {
         this.es_exonerado = es_exonerado;
+        this.esExonerado = Indicadores.EXONERADO_SI.getIndicador().equals(es_exonerado);
     }
 
     public Integer getEs_exento() {
         return es_exento;
     }
 
+    /**
+     * También actualiza el indicador {@link #esExento} que usa la pantalla: si
+     * quedan distintos, al guardar el mantenimiento se pierde la marca.
+     */
     public void setEs_exento(Integer es_exento) {
         this.es_exento = es_exento;
+        this.esExento = Indicadores.EXENTO_SI.getIndicador().equals(es_exento);
+    }
+
+    /**
+     * JPA llena las columnas directo en los campos, sin pasar por los setters:
+     * se sincronizan aquí los indicadores de la pantalla con lo que hay en la
+     * base.
+     */
+    @PostLoad
+    private void sincronizarIndicadores() {
+        this.esExento = Indicadores.EXENTO_SI.getIndicador().equals(this.es_exento);
+        this.esExonerado = Indicadores.EXONERADO_SI.getIndicador().equals(this.es_exonerado);
     }
 
     public Integer getAplica_retencion_renta() {

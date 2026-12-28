@@ -36,6 +36,8 @@ import com.powersystem.ubicacion.servicios.ServicioUbicaciones;
 import com.powersystem.utilitario.EtiquetasUtil;
 import com.powersystem.utilitario.MensajeUtil;
 import com.powersystem.utilitario.Utilitario;
+import com.google.gson.Gson;
+import com.google.gson.JsonSyntaxException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -252,6 +254,7 @@ public class BeanPersona {
             idTipoClienteSeleccionado = 0L;
             tipoIdentificacionSeleccionadaReceptor = 0l;
             this.persona = new Persona();
+            this.listaExoneraciones = new ArrayList<>();
             exoneracionUsuario = ExoneracionUsuario.builder()
                     .tipoDocumento(ExoneracionUsuario.TipoDocumento.builder().codigo(0L).build())
                     .build();
@@ -286,9 +289,10 @@ public class BeanPersona {
                     .tipoDocumento(ExoneracionUsuario.TipoDocumento.builder().codigo(0L).build())
                     .build();
             this.codigoExoneracion = 0L;
-            this.listaExoneraciones = Utilitario.convertirALista(this.persona.getExoneraciones(), ExoneracionUsuario.class);
 
             this.persona = personaSeleccionada.getPersona();
+            // Las exoneraciones guardadas de ESTA persona (antes se leían de la persona anterior y al guardar se perdían)
+            this.listaExoneraciones = leerExoneraciones(this.persona.getExoneraciones());
             this.persona.setCorreo_electronico(personaSeleccionada.getPersona().getCorreo_electronico() == null ? null : personaSeleccionada.getPersona().getCorreo_electronico().trim());
             this.clienteSeleccionado = personaSeleccionada.getCliente();
 
@@ -664,6 +668,35 @@ public class BeanPersona {
         this.listaExoneraciones.remove(exo);
     }
 
+    /**
+     * Exoneraciones guardadas en persona.exoneraciones. Se guarda una lista
+     * JSON; las versiones anteriores guardaban un solo objeto (casi siempre el
+     * formulario vacío), que se toma solo si trae número de documento.
+     */
+    private List<ExoneracionUsuario> leerExoneraciones(String json) {
+        List<ExoneracionUsuario> lista = new ArrayList<>();
+        if (json == null || json.trim().isEmpty()) {
+            return lista;
+        }
+        try {
+            if (json.trim().startsWith("[")) {
+                List<ExoneracionUsuario> guardadas = Utilitario.convertirALista(json, ExoneracionUsuario.class);
+                if (guardadas != null) {
+                    lista.addAll(guardadas);
+                }
+            } else {
+                ExoneracionUsuario unica = new Gson().fromJson(json, ExoneracionUsuario.class);
+                if (unica != null && unica.getNumeroDocumento() != null && !unica.getNumeroDocumento().trim().isEmpty()) {
+                    lista.add(unica);
+                }
+            }
+        } catch (JsonSyntaxException ex) {
+            // JSON dañado: se edita la persona sin exoneraciones en lugar de impedir el mantenimiento
+            ex.printStackTrace();
+        }
+        return lista;
+    }
+
     public void buscarPersonaTSE() {
         Utilitario utilitarioBusqueda = new Utilitario();
         PersonaHacienda personaEncontrada = null;
@@ -730,7 +763,7 @@ public class BeanPersona {
                 this.persona.setEs_exento(this.persona.isEsExento() ? 1 : 0);
                 this.persona.setEs_exonerado(this.persona.isEsExonerado() ? 1 : 0);
                 this.persona.setIdCodigoActividad(this.idActvidadSeleccionada);
-                this.persona.setExoneraciones(Utilitario.convertirAJson(this.exoneracionUsuario));
+                this.persona.setExoneraciones(Utilitario.convertirAJson(this.listaExoneraciones));
 
                 if (estaModificando) {
                     clienteSeleccionado.setInd_requiere_transporte(requiereTransporte ? 1 : 0);
@@ -772,7 +805,7 @@ public class BeanPersona {
                 this.persona.setEs_exento(this.persona.isEsExento() ? 1 : 0);
                 this.persona.setEs_exonerado(this.persona.isEsExonerado() ? 1 : 0);
                 this.persona.setIdCodigoActividad(this.idActvidadSeleccionada);
-                this.persona.setExoneraciones(Utilitario.convertirAJson(this.exoneracionUsuario));
+                this.persona.setExoneraciones(Utilitario.convertirAJson(this.listaExoneraciones));
 
                 PersonaPK personaPK = new PersonaPK(identificacion, tipoIdentificacionSeleccionadaReceptor);
                 this.persona.setPersonaPK(personaPK);
