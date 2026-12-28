@@ -1272,6 +1272,9 @@ public class BeanFactura {
                                 personaReceptor = ModeloPersona.convertirPersonaAModeloPersona(persona);
                                 this.idActvidadSeleccionada = personaReceptor.getCodigoActividad();
                                 clienteSeleccionado = this.servicioPersona.obtenerCliente(persona.getPersonaPK().getNumero_cedula());
+                                // Igual que la selección desde la tabla: sin esto guardarFactura
+                                // falla con NullPointerException (o usa la persona anterior).
+                                asignarPersonaFactura(persona);
 
                                 personaReceptor.setListaCorreosPersona(servicioPersona.obtenerListaCorreosPersona(personaReceptor.getNumero_cedula(), personaReceptor.getId_tipo_cedula()));
                                 this.listaPersonasCorreo = personaReceptor.getListaCorreosPersona();
@@ -2181,14 +2184,24 @@ public class BeanFactura {
         this.tipoIdentificacionSeleccionadaReceptor = 0l;
         this.idActvidadSeleccionada = 0L;
         this.actividadCache = null;
+        asignarPersonaFactura(null);
+    }
 
+    /**
+     * Deja la persona receptora de la factura (la que se actualiza al guardar)
+     * y recalcula las líneas con sus indicadores de exento/exonerado. Con null
+     * la quita.
+     */
+    private void asignarPersonaFactura(Persona persona) {
+        personaEdicionFactura = persona;
+        this.esPersonaExenta = persona != null && Indicadores.EXENTO_SI.getIndicador().equals(persona.getEs_exento());
+        this.esPersonaExonerada = persona != null && Indicadores.EXONERADO_SI.getIndicador().equals(persona.getEs_exonerado());
         this.listaProductoPorFacturar.forEach(elemento -> {
-            elemento.setPersonaAsociada(null);
-            elemento.setEsPersonaExenta(false);
-            elemento.setEsPersonaExonerada(false);
+            elemento.setPersonaAsociada(persona);
+            elemento.setEsPersonaExenta(esPersonaExenta);
+            elemento.setEsPersonaExonerada(esPersonaExonerada);
             elemento.calcularMontos();
         });
-
     }
 
     public void generarLineaDetalleCantidadProducto(ModeloProducto producto) {

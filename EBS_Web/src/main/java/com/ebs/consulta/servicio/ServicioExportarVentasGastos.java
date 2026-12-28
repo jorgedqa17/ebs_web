@@ -126,4 +126,46 @@ public class ServicioExportarVentasGastos extends ServicioBase {
                     "mensaje.error.generar.consecutivo.hacienda");
         }
     }
+
+    /**
+     * Obtiene las retenciones de renta registradas (tabla retencion_renta) de
+     * las facturas emitidas en el año indicado. Incluye facturas que luego
+     * cambiaron de estado (ej. anuladas), por eso se devuelve el estado actual.
+     *
+     * @param anno - año a consultar (por fecha de emisión de la factura)
+     * @return List<Object[]> con columnas [cedula, nombre, consecutivo,
+     * monto_comprobante, total_retencion, fecha_emision, estado]
+     */
+    @SuppressWarnings("unchecked")
+    public List<Object[]> obtenerRetencionesRenta(int anno) {
+        try {
+            String sql = "SELECT R.NUMERO_CEDULA, "
+                    + "       (SELECT btrim(coalesce(P.NOMBRE, '') || ' ' || coalesce(P.PRIMER_APELLIDO, '') "
+                    + "                     || ' ' || coalesce(P.SEGUNDO_APELLIDO, '')) "
+                    + "        FROM   SEARMEDICA.PERSONA P "
+                    + "        WHERE  P.NUMERO_CEDULA = R.NUMERO_CEDULA "
+                    + "        LIMIT  1) AS NOMBRE, "
+                    + "       F.NUMERO_CONSECUTIVO, "
+                    + "       R.MONTO_COMPROBANTE, "
+                    + "       R.TOTAL_RETENCION, "
+                    + "       F.FECHA_FACTURA, "
+                    + "       E.DESCRIPCION AS ESTADO "
+                    + "FROM   SEARMEDICA.RETENCION_RENTA R "
+                    + "       INNER JOIN SEARMEDICA.FACTURA F "
+                    + "               ON F.ID_FACTURA = R.ID_FACTURA "
+                    + "       LEFT JOIN SEARMEDICA.ESTADOS E "
+                    + "              ON E.ID_ESTADO = F.ESTADO_FACTURA "
+                    + "WHERE  EXTRACT(YEAR FROM F.FECHA_FACTURA) = :anno "
+                    + "ORDER  BY F.FECHA_FACTURA, F.NUMERO_CONSECUTIVO";
+
+            return em.createNativeQuery(sql)
+                    .setParameter("anno", anno)
+                    .getResultList();
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            throw ExcepcionManager.lanzarExcepcionServicio(getClass(), log, ex,
+                    "mensaje.error.generar.consecutivo.hacienda",
+                    "mensaje.error.generar.consecutivo.hacienda");
+        }
+    }
 }

@@ -57,6 +57,7 @@ public class BeanExportarVentasGastos {
         try {
             List<Object[]> ventas = servicioExportarVentasGastos.obtenerVentas(anno);
             List<Object[]> gastos = servicioExportarVentasGastos.obtenerGastos(anno);
+            List<Object[]> retenciones = servicioExportarVentasGastos.obtenerRetencionesRenta(anno);
 
             workbook = new XSSFWorkbook();
 
@@ -64,6 +65,7 @@ public class BeanExportarVentasGastos {
 
             crearHoja(workbook, "Ventas", ventas, headerStyle);
             crearHoja(workbook, "Gastos", gastos, headerStyle);
+            crearHojaRetenciones(workbook, retenciones, headerStyle);
 
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
             workbook.write(bos);
@@ -95,6 +97,63 @@ public class BeanExportarVentasGastos {
         font.setBold(true);
         style.setFont(font);
         return style;
+    }
+
+    /**
+     * Pestaña "Retenciones" con las facturas del año cuyo cliente aplica
+     * retención de renta (tabla retencion_renta).
+     */
+    private void crearHojaRetenciones(XSSFWorkbook workbook, List<Object[]> datos, CellStyle headerStyle) {
+        XSSFSheet sheet = workbook.createSheet("Retenciones");
+        String[] columnas = {"Identificación", "Cliente", "Consecutivo", "Monto factura",
+            "Retención", "Fecha emisión", "Estado"};
+
+        XSSFRow headerRow = sheet.createRow(0);
+        for (int i = 0; i < columnas.length; i++) {
+            XSSFCell cell = headerRow.createCell(i);
+            cell.setCellValue(columnas[i]);
+            cell.setCellStyle(headerStyle);
+        }
+
+        CellStyle fechaStyle = workbook.createCellStyle();
+        fechaStyle.setDataFormat(workbook.getCreationHelper().createDataFormat().getFormat("dd/mm/yyyy hh:mm"));
+
+        int rowNum = 1;
+        for (Object[] fila : datos) {
+            XSSFRow row = sheet.createRow(rowNum++);
+
+            if (fila[0] != null) {
+                row.createCell(0).setCellValue(fila[0].toString().trim());
+            }
+            if (fila[1] != null) {
+                row.createCell(1).setCellValue(fila[1].toString().trim());
+            }
+            if (fila[2] != null) {
+                row.createCell(2).setCellValue(fila[2].toString().trim());
+            }
+            if (fila[3] != null) {
+                row.createCell(3).setCellValue(((Number) fila[3]).doubleValue());
+            }
+            if (fila[4] != null) {
+                row.createCell(4).setCellValue(((Number) fila[4]).doubleValue());
+            }
+            if (fila[5] != null) {
+                XSSFCell cell = row.createCell(5);
+                if (fila[5] instanceof java.util.Date) {
+                    cell.setCellValue((java.util.Date) fila[5]);
+                    cell.setCellStyle(fechaStyle);
+                } else {
+                    cell.setCellValue(fila[5].toString());
+                }
+            }
+            if (fila[6] != null) {
+                row.createCell(6).setCellValue(fila[6].toString().trim());
+            }
+        }
+
+        for (int i = 0; i < columnas.length; i++) {
+            sheet.autoSizeColumn(i);
+        }
     }
 
     private void crearHoja(XSSFWorkbook workbook, String nombreHoja, List<Object[]> datos, CellStyle headerStyle) {
