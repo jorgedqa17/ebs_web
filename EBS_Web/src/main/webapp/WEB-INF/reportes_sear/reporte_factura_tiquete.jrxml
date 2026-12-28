@@ -29,7 +29,8 @@ t1.total_comprobante, t1.plazo_credito, t1.total_descuentos, t1.total_impuestos,
 t5.aplica_retencion_renta, t5.porcentaje_retencion_renta, round(t1.total_venta_neta * t5.porcentaje_retencion_renta / 100, 2) as monto_retencion,
 t9.descripcion, t1.id_anulacion, t10.motivo_anulacion, t10.numero_consecutivo as consecutivo_anulacion, t10.clave as clave_anulacion, t11.descripcion as estado_anulacion, t12.descripcion as tipoMotivoAnulacion,
 T1.LOGIN, T1.AGENTE, T5.TELEFONO_1, T5.TELEFONO_2, t13.ubicacion as direccionBodega, t13.telefono_1 as telefonoUnoBodega, t13.telefono_2 as telefonoDosBodega, 
-T5.nombre_fantasia as NMBfANT, T1.total_venta_neta, t1.total_descuentos as total_descuentos_factura, t2.monto_total, t1.total_venta
+T5.nombre_fantasia as NMBfANT, T1.total_venta_neta, t1.total_descuentos as total_descuentos_factura, t2.monto_total, t1.total_venta,
+(select ie.correo_electronico from searmedica.informacion_empresa ie limit 1) as correo_empresa
 from searmedica.factura t1 inner join searmedica.detalle_factura t2
 on t1.id_factura = t2.id_factura inner join searmedica.producto t3
 on t2.id_producto = t3.id_producto left join searmedica.cliente t4
@@ -46,6 +47,7 @@ on t1.id_bodega = t13.id_bodega
 where t1.id_factura =   $P{idFactura}
 and t2.es_para_nota_credito = 0]]>
 	</queryString>
+	<field name="correo_empresa" class="java.lang.String"/>
 	<field name="id_factura" class="java.lang.Long">
 		<property name="com.jaspersoft.studio.field.label" value="id_factura"/>
 	</field>
@@ -239,7 +241,7 @@ and t2.es_para_nota_credito = 0]]>
 				<textFieldExpression><![CDATA[$F{nombre}==null?"": ($F{nombre}.equals("") && $F{nombre_cliente_fantasia}==null )?"":("Nombre Cliente: "+ ($F{nombre}.equals("")?($F{nombre_cliente_fantasia}==null?"":$F{nombre_cliente_fantasia}):($F{nombre}.toUpperCase()+($F{nombre_cliente_fantasia}==null?"":"\n\n"+$F{nombre_cliente_fantasia}.toUpperCase()+"\n"))) )]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="0" y="106" width="198" height="20" uuid="a4689875-a74d-40a1-8c36-5ca1c25edaae"/>
+				<reportElement positionType="Float" x="0" y="106" width="198" height="20" uuid="a4689875-a74d-40a1-8c36-5ca1c25edaae"/>
 				<textElement textAlignment="Left">
 					<font size="10" isBold="true"/>
 				</textElement>
@@ -259,8 +261,15 @@ and t2.es_para_nota_credito = 0]]>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{direccion}==null?"":"Dirección: "+$F{direccion}]]></textFieldExpression>
 			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement positionType="Float" x="0" y="66" width="198" height="14" uuid="7d3f6a2e-5c1b-4e8a-9f0d-2b6c8e1a4f02"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="9"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{correo_empresa}==null?"":"Correo: "+$F{correo_empresa}.trim().toLowerCase()]]></textFieldExpression>
+			</textField>
 			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
-				<reportElement x="0" y="66" width="198" height="40" uuid="b17b3851-6789-4279-9253-b7661db578f1"/>
+				<reportElement positionType="Float" x="0" y="80" width="198" height="26" uuid="b17b3851-6789-4279-9253-b7661db578f1"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font size="14" isBold="true" isItalic="false"/>
 				</textElement>
