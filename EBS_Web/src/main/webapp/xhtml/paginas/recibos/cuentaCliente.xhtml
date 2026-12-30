@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Vista Cliente (maestro-detalle): a la izquierda las facturas, a la derecha una columna fija
+    que muestra el detalle de la factura seleccionada o, si hay facturas marcadas, el panel de cobro.
+-->
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:p="http://primefaces.org/ui"
+                xmlns:h="http://java.sun.com/jsf/html"
+                xmlns:f="http://java.sun.com/jsf/core"
+                xmlns:ui="http://java.sun.com/jsf/facelets">
+
+    <div class="cxc-encabezado">
+        <div class="cxc-encabezado-cliente">
+            <p:commandButton id="btnVolverCartera" value="Cartera" icon="fa fa-arrow-left" styleClass="cxc-btn-secundario cxc-btn-volver"
+                             actionListener="#{beanControlCuentas.volverCartera}" process="@this"
+                             update=":form_sisadmin:cxc :form_sisadmin:mensajes" oncomplete="cxcFocoBuscador()"/>
+            <div>
+                <h1 id="tituloCliente">#{beanControlCuentas.tituloCliente}</h1>
+                <h:panelGroup styleClass="cxc-datos-cliente" rendered="#{beanControlCuentas.cliente ne null}">
+                    <span><i class="fa fa-id-card-o"/> #{beanControlCuentas.cliente.numero_cedula}</span>
+                    <h:panelGroup rendered="#{not empty beanControlCuentas.cliente.telefono_1}">
+                        <span><i class="fa fa-phone"/> #{beanControlCuentas.cliente.telefono_1}</span>
+                    </h:panelGroup>
+                    <h:panelGroup rendered="#{not empty beanControlCuentas.cliente.correo_electronico}">
+                        <span><i class="fa fa-envelope-o"/> #{beanControlCuentas.cliente.correo_electronico}</span>
+                    </h:panelGroup>
+                </h:panelGroup>
+            </div>
+        </div>
+        <div class="cxc-encabezado-acciones">
+            <p:commandButton id="btnEstadoCuenta" value="Estado de cuenta (PDF)" icon="fa fa-file-pdf-o" ajax="false"
+                             styleClass="cxc-btn-secundario" rendered="#{beanControlCuentas.idClienteActual gt 0}"
+                             actionListener="#{beanControlCuentas.imprimirEstadoCuenta}">
+                <p:fileDownload value="#{beanControlCuentas.reporteEstadoCuenta}"/>
+            </p:commandButton>
+        </div>
+    </div>
+
+    <h:panelGroup id="kpisCliente" layout="block">
+        <div class="cxc-kpis">
+            <div class="cxc-kpi">
+                <span class="cxc-kpi-titulo">Saldo</span>
+                <h:outputText id="kpiSaldoCliente" styleClass="cxc-kpi-valor" value="#{beanControlCuentas.saldoCliente}">
+                    <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+                </h:outputText>
+                <span class="cxc-kpi-nota">facturas pendientes</span>
+            </div>
+            <div class="cxc-kpi cxc-kpi-rojo">
+                <span class="cxc-kpi-titulo">Vencido</span>
+                <h:outputText id="kpiVencidoCliente" styleClass="cxc-kpi-valor" value="#{beanControlCuentas.vencidoCliente}">
+                    <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+                </h:outputText>
+                <span class="cxc-kpi-nota">incluye lo que vence hoy</span>
+            </div>
+            <div class="cxc-kpi cxc-kpi-verde">
+                <span class="cxc-kpi-titulo">Por vencer</span>
+                <h:outputText styleClass="cxc-kpi-valor" value="#{beanControlCuentas.porVencerCliente}">
+                    <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+                </h:outputText>
+                <span class="cxc-kpi-nota">todavía en plazo</span>
+            </div>
+            <div class="cxc-kpi #{beanControlCuentas.cantidadRechazadasCliente gt 0 ? 'cxc-kpi-amarillo' : ''}">
+                <span class="cxc-kpi-titulo">Rechazadas sin sustituir</span>
+                <h:outputText styleClass="cxc-kpi-valor" value="#{beanControlCuentas.rechazadasCliente}">
+                    <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+                </h:outputText>
+                <span class="cxc-kpi-nota">#{beanControlCuentas.cantidadRechazadasCliente} facturas (incluidas en el saldo)</span>
+            </div>
+            <div class="cxc-kpi">
+                <span class="cxc-kpi-titulo">Último abono</span>
+                <h:outputText styleClass="cxc-kpi-valor" value="#{beanControlCuentas.ultimoAbonoCliente}"
+                              rendered="#{beanControlCuentas.ultimoAbonoCliente ne null}">
+                    <f:convertDateTime pattern="dd/MM/yyyy"/>
+                </h:outputText>
+                <h:outputText styleClass="cxc-kpi-valor" value="Sin abonos" rendered="#{beanControlCuentas.ultimoAbonoCliente eq null}"/>
+                <span class="cxc-kpi-nota">recibos no anulados</span>
+            </div>
+        </div>
+        <h:panelGroup layout="block" styleClass="cxc-aviso-historico" rendered="#{beanControlCuentas.cantidadHistoricoCliente gt 0}">
+            <i class="fa fa-archive"/>
+            +
+            <h:outputText value="#{beanControlCuentas.historicoCliente}">
+                <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+            </h:outputText>
+            en #{beanControlCuentas.cantidadHistoricoCliente} facturas históricas sin conciliar (anteriores al inicio de cartera; no se suman al saldo).
+            <p:commandLink id="lnkHistoricoCliente" actionListener="#{beanControlCuentas.alternarHistoricoCliente}" process="@this"
+                           update=":form_sisadmin:kpisCliente :form_sisadmin:panelFacturas"
+                           value="#{beanControlCuentas.mostrarHistoricoCliente ? 'Ocultarlas' : 'Mostrarlas'}"/>
+        </h:panelGroup>
+    </h:panelGroup>
+
+    <div class="ui-g cxc-maestro-detalle">
+        <div class="ui-g-12 ui-lg-7 cxc-col-maestro">
+            <h:panelGroup id="panelFacturas" layout="block" styleClass="card cxc-card">
+                <div class="cxc-tabla-encabezado">
+                    <p:selectOneButton id="filtroFacturas" value="#{beanControlCuentas.filtroFacturas}" styleClass="cxc-filtro-botones" unselectable="false">
+                        <f:selectItem itemValue="PENDIENTES" itemLabel="Pendientes (#{beanControlCuentas.conteoFiltros['PENDIENTES']})"/>
+                        <f:selectItem itemValue="VENCIDAS" itemLabel="Vencidas (#{beanControlCuentas.conteoFiltros['VENCIDAS']})"/>
+                        <f:selectItem itemValue="RECHAZADAS" itemLabel="Rechazadas (#{beanControlCuentas.conteoFiltros['RECHAZADAS']})"/>
+                        <f:selectItem itemValue="CANCELADAS" itemLabel="Canceladas (#{beanControlCuentas.conteoFiltros['CANCELADAS']})"/>
+                        <f:selectItem itemValue="TODAS" itemLabel="Todas (#{beanControlCuentas.conteoFiltros['TODAS']})"/>
+                        <p:ajax listener="#{beanControlCuentas.cambiarFiltroFacturas}" update=":form_sisadmin:panelFacturas"/>
+                    </p:selectOneButton>
+                </div>
+
+                <p:dataTable id="tablaFacturas" value="#{beanControlCuentas.facturasVisibles}" var="f"
+                             rowKey="#{f.idFactura}" selectionMode="single" selection="#{beanControlCuentas.facturaSeleccionada}"
+                             paginator="true" rows="15" paginatorPosition="bottom" paginatorAlwaysVisible="false"
+                             styleClass="cxc-tabla cxc-tabla-clicable cxc-tabla-facturas"
+                             rowStyleClass="#{f.marcada ? 'cxc-fila-marcada' : ''} #{f.rechazada ? 'cxc-fila-rechazada' : ''}"
+                             emptyMessage="No hay facturas para este filtro">
+                    <p:ajax event="rowSelect" listener="#{beanControlCuentas.seleccionarFacturaTabla}"
+                            update=":form_sisadmin:lateral :form_sisadmin:mensajes"/>
+
+                    <p:column style="width:34px" styleClass="cxc-col-marca">
+                        <p:selectBooleanCheckbox id="marca" value="#{f.marcada}" rendered="#{f.cobrable}" styleClass="cxc-marca">
+                            <p:ajax listener="#{beanControlCuentas.alternarMarca(f)}" process="@this"
+                                    update=":form_sisadmin:tablaFacturas :form_sisadmin:pieFacturas :form_sisadmin:lateral :form_sisadmin:mensajes"
+                                    oncomplete="cxcFocoMonto(#{f.idFactura})"/>
+                        </p:selectBooleanCheckbox>
+                        <h:outputText rendered="#{not f.cobrable and f.rechazada}" styleClass="fa fa-ban cxc-texto-amarillo"
+                                      title="Rechazada por Hacienda: sustitúyala en Facturación y cobre la factura sustituta"/>
+                    </p:column>
+                    <p:column headerText="Factura" sortBy="#{f.numeroConsecutivo}">
+                        <span class="cxc-celda-principal cxc-consecutivo cxc-bloque">#{f.numeroConsecutivo}</span>
+                        <span class="cxc-celda-secundaria cxc-bloque">
+                            Emitida #{f.fechaFacturaTexto}
+                            <h:outputText value="#{f.situacionDescripcion}" styleClass="cxc-tag #{f.claseSituacion}"
+                                          rendered="#{f.situacionCobro ne 'VIGENTE' or f.esHistorico}"
+                                          title="#{f.rechazada ? 'Sustitúyala en Facturación: la nueva factura conserva la fecha de crédito' : f.estadoFactura}"/>
+                        </span>
+                    </p:column>
+                    <p:column headerText="Vence" sortBy="#{f.fechaVencimiento}" style="width:100px">
+                        <span class="cxc-bloque">#{f.fechaVencimientoTexto}</span>
+                        <h:outputText value="#{f.textoAtraso}" styleClass="cxc-tag #{f.claseAtraso}" rendered="#{f.cuentaDeuda}"/>
+                    </p:column>
+                    <p:column headerText="Saldo" sortBy="#{f.monto_restante}" styleClass="cxc-num" style="width:118px">
+                        <h:outputText value="#{f.monto_restante}" styleClass="cxc-fuerte">
+                            <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+                        </h:outputText>
+                        <span class="cxc-celda-secundaria cxc-bloque">
+                            de
+                            <h:outputText value="#{f.total_comprobante}">
+                                <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+                            </h:outputText>
+                        </span>
+                    </p:column>
+                    <p:column headerText="Monto a aplicar" style="width:135px" styleClass="cxc-col-monto" rendered="#{beanControlCuentas.cantidadMarcadas gt 0}">
+                        <p:inputNumber id="montoAplicar" value="#{f.montoAplicar}" rendered="#{f.marcada}"
+                                       symbol="₡" decimalSeparator="," thousandSeparator="." decimalPlaces="2" minValue="0"
+                                       inputStyleClass="cxc-monto cxc-monto-#{f.idFactura}">
+                            <p:ajax event="change" listener="#{beanControlCuentas.validarMontoFila(f)}" process="@this"
+                                    update="errorFila :form_sisadmin:pieFacturas :form_sisadmin:lateral"/>
+                        </p:inputNumber>
+                        <p:inputText id="talonario" value="#{f.numeroTalonario}" rendered="#{f.marcada and beanControlCuentas.talonario}"
+                                     placeholder="N.º talonario" styleClass="cxc-talonario">
+                            <p:ajax event="change" process="@this" update="errorFila"/>
+                        </p:inputText>
+                        <h:outputText id="errorFila" value="#{f.errorCobro}" styleClass="cxc-error-fila"/>
+                    </p:column>
+                </p:dataTable>
+
+                <h:panelGroup id="pieFacturas" layout="block" styleClass="cxc-pie-tabla">
+                    <span>Saldo de la lista:
+                        <h:outputText value="#{beanControlCuentas.saldoFacturasVisibles}" styleClass="cxc-fuerte">
+                            <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+                        </h:outputText>
+                    </span>
+                    <h:panelGroup rendered="#{beanControlCuentas.cantidadMarcadas gt 0}">
+                        <span class="cxc-pie-marcadas">
+                            Marcadas: <strong>#{beanControlCuentas.cantidadMarcadas}</strong> · A aplicar:
+                            <h:outputText value="#{beanControlCuentas.totalAplicar}" styleClass="cxc-fuerte">
+                                <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+                            </h:outputText>
+                        </span>
+                    </h:panelGroup>
+                    <h:panelGroup rendered="#{beanControlCuentas.cantidadMarcadas eq 0}" styleClass="cxc-ayuda">
+                        Marque una o varias facturas para cobrarlas; cada una genera su propio recibo.
+                    </h:panelGroup>
+                </h:panelGroup>
+            </h:panelGroup>
+        </div>
+
+        <div class="ui-g-12 ui-lg-5 cxc-col-detalle">
+            <h:panelGroup id="lateral" layout="block" styleClass="cxc-lateral">
+                <h:panelGroup layout="block" rendered="#{beanControlCuentas.modoPanel eq 'DETALLE'}">
+                    <ui:include src="detalleFactura.xhtml"/>
+                </h:panelGroup>
+                <h:panelGroup layout="block" rendered="#{beanControlCuentas.modoPanel ne 'DETALLE'}">
+                    <ui:include src="panelCobro.xhtml"/>
+                </h:panelGroup>
+            </h:panelGroup>
+        </div>
+    </div>
+
+</ui:composition>

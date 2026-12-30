@@ -181,6 +181,7 @@ public class BeanLogin {
 
                         //Obtengo los permisos del usuario sobre las fucionalidades de las pantallas
                         servicioPermisos.obtenerRolesUsuario();
+                        servicioPermisos.obtenerRolesAsignadosUsuario();
                         servicioPermisos.obtenerBodegasUsuario();
                         // servicio.obtenerUsuarioBodega(Utilitario.obtenerUsuario().getId_usuario());                        
                         servicio.obtenerUsuarioAdministrador(Utilitario.obtenerUsuario());

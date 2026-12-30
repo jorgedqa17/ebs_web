@@ -83,8 +83,29 @@ public class Recibo implements Serializable {
     @Column(name = "ind_tomar_cierre")
     private Integer ind_tomar_cierre;
 
+    @Column(name = "motivo_anulacion")
+    private String motivo_anulacion;
+
+    @Column(name = "login_anula")
+    private String login_anula;
+
+    @Column(name = "fecha_anula")
+    @Temporal(TemporalType.TIMESTAMP)
+    private Date fecha_anula;
+
+    /**
+     * Cobro múltiple que generó el recibo: todos los recibos de un mismo cobro
+     * (uno por factura) comparten el lote.
+     */
+    @Column(name = "id_lote_cobro")
+    private Long id_lote_cobro;
+
     @Transient
     private String estado;
+    /**
+     * true = recibo con consecutivo del sistema; false = recibo manual de
+     * talonario (requiere numero_recibo_manual).
+     */
     @Transient
-    private boolean esUnReciboManual;
+    private boolean esAutomatico;
 }

@@ -100,6 +100,7 @@ import org.primefaces.omega.view.misc.CollectorView;
 import com.powersystem.utilitario.ArchivosXml;
 import com.ebs.parametros.servicios.ServicioParametro;
 import com.ebs.constantes.enums.ParametrosEnum;
+import com.powersystem.utilitario.EtiquetasUtil;
 
 /**
  *
@@ -342,15 +343,59 @@ public class ServicioFactura extends ServicioBase {
 
     }
 
+    /**
+     * Valida que el documento que se está guardando pueda sustituir a la
+     * factura rechazada indicada (código de referencia 16): la referencia debe
+     * estar rechazada por Hacienda, ser del mismo cliente y no tener ya otro
+     * documento sustituto activo.
+     *
+     * @param idFacturaRechazada factura rechazada a sustituir
+     * @param idCliente cliente del documento nuevo (null si no tiene)
+     * @param idFacturaActual id del documento que se está guardando (null si
+     * es nuevo)
+     * @return mensaje de error, o null si la sustitución es válida
+     */
+    public String validarSustitucionFacturaRechazada(Long idFacturaRechazada, Long idCliente, Long idFacturaActual) {
+        List<Object[]> filas = em.createNativeQuery("SELECT estado_factura, id_cliente FROM searmedica.factura WHERE id_factura = ?1")
+                .setParameter(1, idFacturaRechazada).getResultList();
+        if (filas.isEmpty() || filas.get(0)[0] == null
+                || !EstadoFactura.RECHAZADA_HACIENDA.getEstadoFactura().equals(Integer.valueOf(filas.get(0)[0].toString()))) {
+            return EtiquetasUtil.obtenerMensaje("mensaje.factura.referencia.no.rechazada");
+        }
+        Object clienteRechazada = filas.get(0)[1];
+        if (idCliente != null && clienteRechazada != null && !idCliente.equals(Long.valueOf(clienteRechazada.toString()))) {
+            return EtiquetasUtil.obtenerMensaje("mensaje.factura.referencia.otro.cliente");
+        }
+        List<Object> sustitutas = em.createNativeQuery("SELECT COALESCE(numero_consecutivo, CAST(id_factura AS text)) FROM searmedica.factura "
+                + "WHERE id_factura_referencia = ?1 AND estado_factura <> ?2 AND id_factura <> ?3 ORDER BY id_factura DESC")
+                .setParameter(1, idFacturaRechazada)
+                .setParameter(2, EstadoFactura.ANULADA.getEstadoFactura())
+                .setParameter(3, idFacturaActual == null ? -1L : idFacturaActual)
+                .setMaxResults(1)
+                .getResultList();
+        if (!sustitutas.isEmpty()) {
+            return EtiquetasUtil.obtenerMensaje("mensaje.factura.referencia.ya.sustituida") + " " + sustitutas.get(0);
+        }
+        return null;
+    }
+
     public List<Factura> obtenerFacturaRechazadasReferencias() {
         List<Factura> resultado = null;
         Factura facturaRest = null;
         try {
 
-            String sql = " SELECT  T1.id_factura,  T1.clave, T1.numero_consecutivo, T3.DESCRIPCION "
+            // Solo las rechazadas que todavía no tienen un documento sustituto activo (no anulado)
+            String sql = " SELECT  T1.id_factura,  T1.clave, T1.numero_consecutivo, T3.DESCRIPCION, "
+                    + " T1.fecha_factura, T1.total_comprobante, T1.id_cliente, "
+                    + " trim(COALESCE(P.NOMBRE,'') ||' '||COALESCE(P.PRIMER_APELLIDO,'')||' '||COALESCE(P.SEGUNDO_APELLIDO,'')) AS NOMBRE "
                     + " FROM searmedica.factura T1 INNER JOIN SEARMEDICA.ESTADOS T3 "
                     + " ON T1.ESTADO_FACTURA = T3.ID_ESTADO "
-                    + " WHERE  T1.ESTADO_FACTURA IN (4) order by t1.id_factura desc, t1.fecha_factura desc ";
+                    + " LEFT JOIN searmedica.cliente C ON C.id_cliente = T1.id_cliente "
+                    + " LEFT JOIN searmedica.persona P ON P.numero_cedula = C.numero_cedula "
+                    + " WHERE  T1.ESTADO_FACTURA IN (4) "
+                    + " AND NOT EXISTS (SELECT 1 FROM searmedica.factura R "
+                    + "                 WHERE R.id_factura_referencia = T1.id_factura AND R.estado_factura <> 8) "
+                    + " order by t1.id_factura desc, t1.fecha_factura desc ";
 
             List<Object[]> lista = (List<Object[]>) em.createNativeQuery(sql).getResultList();
 
@@ -364,6 +409,10 @@ public class ServicioFactura extends ServicioBase {
                 facturaRest.setNumero_consecutivo(factura[2].toString());
                 facturaRest.setClave(factura[1].toString());
                 facturaRest.setDescripcionEstado(factura[3].toString());
+                facturaRest.setFecha_factura((Date) factura[4]);
+                facturaRest.setTotal_comprobante(factura[5] == null ? null : new BigDecimal(factura[5].toString()));
+                facturaRest.setId_cliente(factura[6] == null ? null : Long.parseLong(factura[6].toString()));
+                facturaRest.setNombreCliente(factura[7] == null ? null : factura[7].toString());
 
                 resultado.add(facturaRest);
             }
@@ -3372,28 +3421,35 @@ public class ServicioFactura extends ServicioBase {
 
         try {
 
+            // La regla de qué cuenta en la deuda vive en la vista searmedica.v_cxc_factura
+            // (la misma que usa el estado de cuenta): vigentes, en trámite y rechazadas sin sustituir.
+            // La sustituta de una rechazada conserva la fecha de la original para el vencimiento.
             String sql = "select "
                     + "t1.id_factura, "
                     + "t1.numero_consecutivo , "
                     + "t1.clave, t1.id_cliente ,  "
                     + "trim(COALESCE(t4.NOMBRE,'') ||' '||COALESCE(t4.PRIMER_APELLIDO,'')||' '||COALESCE(t4.SEGUNDO_APELLIDO,'')) AS NOMBRE, "
                     + "t1.total_comprobante ,  "
-                    + "t1.monto_restante ,  "
-                    + "t5.descripcion as estado_factura,  "
+                    + "t1.saldo as monto_restante,  "
+                    + "t1.estado_descripcion as estado_factura,  "
                     + "t1.factura_cancelada ,  "
-                    + "CASE WHEN t1.factura_cancelada = 0  THEN 'Pendiente de Pago'  ELSE 'Factura Cancelada' end as estado_credito_factura, "
-                    + "to_date(to_char(t1.fecha_factura, 'DD/MM/YYYY'),'DD/MM/YYYY') as fecha_factura , t1.plazo_credito, "
-                    + "to_date(to_char(t1.fecha_factura + CAST(t1.plazo_credito||' days' AS INTERVAL), 'DD/MM/YYYY'),'DD/MM/YYYY') as fecha_vencimiento, "
-                    + "(case	when (to_date(to_char(now(), 'DD/MM/YYYY'), 'DD/MM/YYYY')-to_date(to_char(t1.fecha_factura + CAST(t1.plazo_credito||' days' AS INTERVAL), 'DD/MM/YYYY'), 'DD/MM/YYYY'))>0 then	to_date(to_char(now(), 'DD/MM/YYYY'), 'DD/MM/YYYY')-to_date(to_char(t1.fecha_factura + CAST(t1.plazo_credito||' days' AS INTERVAL), 'DD/MM/YYYY'), 'DD/MM/YYYY') else 0 end ) as dias_atraso, t1.id_tipo_factura "
-                    + "FROM searmedica.factura t1 inner join searmedica.condicion_venta t2  "
-                    + "on t1.id_cond_venta = t2.id_cond_venta left join searmedica.cliente t3 "
+                    + "CASE WHEN NOT t1.cuenta_deuda THEN 'No cuenta en la deuda' "
+                    + "     WHEN t1.factura_cancelada = 1 OR t1.saldo <= 0 THEN 'Factura Cancelada' "
+                    + "     ELSE 'Pendiente de Pago' end as estado_credito_factura, "
+                    + "CAST(t1.fecha_factura AS date) as fecha_factura , COALESCE(t1.plazo_credito, '0'), "
+                    + "t1.fecha_vencimiento, t1.dias_atraso, t1.id_tipo_factura, "
+                    + "t1.situacion_cobro, t1.cuenta_deuda, t1.pendiente, t1.consecutivo_sustituta, "
+                    + "CAST(t1.fecha_base_credito AS date) as fecha_base_credito, t1.es_historico, t1.estado_factura as id_estado "
+                    + "FROM searmedica.v_cxc_factura t1 left join searmedica.cliente t3 "
                     + "on t1.id_cliente = t3.id_cliente left join searmedica.persona t4 "
-                    + "on t3.numero_cedula = t4.numero_cedula inner join searmedica.estados t5 "
-                    + "on t1.estado_factura = t5.id_estado  "
-                    + "where t1.id_cond_venta = 2 and t1.id_cliente = :idcliente and t1.id_tipo_factura in (1,4) "
-                    //+ " and t1.factura_cancelada=0 "
-                    + "order by t1.factura_cancelada, t1.estado_factura asc, t1.fecha_factura asc  ";
-            List<Object[]> listaObjetos = (List<Object[]>) em.createNativeQuery(sql).setParameter("idcliente", idCliente)
+                    + "on t3.numero_cedula = t4.numero_cedula "
+                    // idCliente -1 = facturas a crédito sin cliente asignado
+                    + "where t1.id_cond_venta = :idCondVenta and (t1.id_cliente = :idcliente or (:idcliente = -1 and t1.id_cliente is null)) "
+                    + "and t1.id_tipo_factura in (1,4) "
+                    + "order by t1.pendiente desc, t1.cuenta_deuda desc, t1.fecha_base_credito asc, t1.id_factura asc ";
+            List<Object[]> listaObjetos = (List<Object[]>) em.createNativeQuery(sql)
+                    .setParameter("idCondVenta", TipoCondicionVenta.CREDITO.getTipoCondicionVenta())
+                    .setParameter("idcliente", idCliente)
                     .getResultList();
 
             listaResultado = new ArrayList<>();
@@ -3406,16 +3462,23 @@ public class ServicioFactura extends ServicioBase {
                 factura.setClave(objeto[2] == null ? null : objeto[2].toString());
                 factura.setIdCliente(objeto[3] == null ? null : Long.parseLong(objeto[3].toString()));
                 factura.setNombre(objeto[4] == null ? null : objeto[4].toString());
-                factura.setTotal_comprobante(new BigDecimal(Double.parseDouble(objeto[5].toString())));
-                factura.setMonto_restante(new BigDecimal(Double.parseDouble(objeto[6] == null ? "0.0" : objeto[6].toString())));
+                factura.setTotal_comprobante(new BigDecimal(objeto[5].toString()));
+                factura.setMonto_restante(objeto[6] == null ? BigDecimal.ZERO : new BigDecimal(objeto[6].toString()));
                 factura.setEstadoFactura(objeto[7].toString());
                 factura.setEstado_credito(Integer.valueOf(objeto[8].toString()));
                 factura.setEstado_credito_descripcion(objeto[9].toString());
-                factura.setFechaFactura(objeto[10].toString());
+                factura.setFechaFactura((Date) objeto[10]);
                 factura.setPlazoCredito(objeto[11].toString());
-                factura.setFechaVencimiento(objeto[12].toString());
+                factura.setFechaVencimiento((Date) objeto[12]);
                 factura.setDiasAtraso(Integer.valueOf(objeto[13].toString()));
                 factura.setIdTipoFactura(Long.parseLong(objeto[14].toString()));
+                factura.setSituacionCobro(objeto[15] == null ? null : objeto[15].toString());
+                factura.setCuentaDeuda(Boolean.TRUE.equals(objeto[16]));
+                factura.setPendiente(Boolean.TRUE.equals(objeto[17]));
+                factura.setConsecutivoSustituta(objeto[18] == null ? null : objeto[18].toString());
+                factura.setFechaBaseCredito((Date) objeto[19]);
+                factura.setEsHistorico(Boolean.TRUE.equals(objeto[20]));
+                factura.setIdEstado(objeto[21] == null ? null : Long.valueOf(objeto[21].toString()));
                 listaResultado.add(factura);
             }
 
@@ -3514,8 +3577,9 @@ public class ServicioFactura extends ServicioBase {
                     .append(" ON T3.NUMERO_CEDULA = T4.NUMERO_CEDULA LEFT JOIN SEARMEDICA.FACTURA T5 ")
                     .append(" ON T1.ID_FACTURA = T5.ID_FACTURA LEFT JOIN SEARMEDICA.ESTADOS T6 ")
                     .append(" ON T1.ID_ESTADO = T6.ID_ESTADO ")
-                    .append(" WHERE  TO_DATE(TO_CHAR(t1.FECHA,'DD/MM/YYYY'),'DD/MM/YYYY') BETWEEN TO_DATE(:fechaInicio,'DD/MM/YYYY') AND TO_DATE(:fechaFinal,'DD/MM/YYY')   ")
+                    .append(" WHERE  TO_DATE(TO_CHAR(t1.FECHA,'DD/MM/YYYY'),'DD/MM/YYYY') BETWEEN TO_DATE(:fechaInicio,'DD/MM/YYYY') AND TO_DATE(:fechaFinal,'DD/MM/YYYY')   ")
                     .append(" AND t1.login = :login ")
+                    .append(" AND t1.id_estado = :estadoPagado ")
                     .append(" AND T1.IND_TOMAR_CIERRE = :tomarEnCuenta ")
                     .append(" AND NOT EXISTS (  SELECT  1  FROM  searmedica.cierre_recibo t6  WHERE t6.id_recibo = t1.id_recibo  )  ");
 
@@ -3524,6 +3588,7 @@ public class ServicioFactura extends ServicioBase {
                     .setParameter("fechaInicio", fechaInicio)
                     .setParameter("fechaFinal", fechaFinal)
                     .setParameter("tomarEnCuenta", 1)
+                    .setParameter("estadoPagado", EstadoRecibo.PAGADO.getEstadoRecibo())
                     .getResultList();
             listaResultado = new ArrayList<>();
 

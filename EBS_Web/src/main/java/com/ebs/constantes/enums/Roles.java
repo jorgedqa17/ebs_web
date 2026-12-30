@@ -13,7 +13,8 @@ public enum Roles {
 
     GENERACION_CIERRE(Long.parseLong("5")),
     FACTURADOR_CREDITO(Long.parseLong("7")),
-    PUEDE_CREAR_RECIBOS_AUTOMATICOS(Long.parseLong("14"));
+    PUEDE_CREAR_RECIBOS_AUTOMATICOS(Long.parseLong("14")),
+    CONTROL_CUENTAS(Long.parseLong("16"));
     private final Long idRol;
 
     private Roles(Long idRol) {

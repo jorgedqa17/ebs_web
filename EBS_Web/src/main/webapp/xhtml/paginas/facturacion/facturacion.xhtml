@@ -276,6 +276,19 @@
                                     <p:column headerText="Número de Consecutivo" filterMatchMode="contains" filterBy="#{factura.numero_consecutivo}">
                                         <h:outputText id="consec" value="#{factura.numero_consecutivo}" />  
                                     </p:column>
+                                    <p:column headerText="Cliente" filterMatchMode="contains"  filterBy="#{factura.nombreCliente}">
+                                        <h:outputText id="clienteRechazada" value="#{factura.nombreCliente}" />  
+                                    </p:column>
+                                    <p:column headerText="Fecha" filterMatchMode="contains"  filterBy="#{factura.fecha_factura}">
+                                        <h:outputText id="fechaRechazada" value="#{factura.fecha_factura}">
+                                            <f:convertDateTime pattern="dd/MM/yyyy" timeZone="America/Costa_Rica"/>
+                                        </h:outputText>
+                                    </p:column>
+                                    <p:column headerText="Total" filterMatchMode="contains"  filterBy="#{factura.total_comprobante}">
+                                        <h:outputText id="totalRechazada" value="#{factura.total_comprobante}">
+                                            <f:convertNumber pattern="###,##0.00" locale="es_CR"/>
+                                        </h:outputText>
+                                    </p:column>
                                     <p:column headerText="Estado" filterMatchMode="contains"  filterBy="#{factura.descripcionEstado}">
                                         <h:outputText id="estado" value="#{factura.descripcionEstado}" />  
                                     </p:column>

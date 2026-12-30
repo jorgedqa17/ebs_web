@@ -208,4 +208,7 @@ public class Factura implements Serializable {
     @Transient
     private Estados estadoFactura;
 
+    @Transient
+    private String nombreCliente;
+
 }

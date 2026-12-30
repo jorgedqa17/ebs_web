@@ -15,6 +15,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -138,6 +140,50 @@ public class ServicioReporte extends ServicioBase {
             }
         }
         return exportar(print, formato);
+    }
+
+    /**
+     * Llena el mismo reporte una vez por cada juego de parámetros y lo exporta
+     * en un solo PDF (por ejemplo, todos los recibos de un cobro).
+     *
+     * @param reporteGenerar reporte
+     * @param listaParametros parámetros de cada copia del reporte
+     * @return PDF con todas las páginas
+     * @throws JRException si falla el llenado o la exportación
+     */
+    public byte[] generarPdfVarios(Reportes reporteGenerar, List<Map<String, Object>> listaParametros) throws JRException {
+        List<JasperPrint> impresiones = new ArrayList<>();
+        Connection conection = null;
+        try {
+            String ruta = context.getRealPath("/WEB-INF/reportes") + File.separator;
+            conection = Utilitario.obtenerConexion();
+            JasperReport report = compilar(ruta + reporteGenerar.getJasper());
+            for (Map<String, Object> parametros : listaParametros) {
+                parametros.put("rutaImagen", ruta);
+                JasperPrint print = JasperFillManager.fillReport(report, parametros, conection);
+                print.setName(reporteGenerar.getNombreReporte());
+                impresiones.add(print);
+            }
+        } catch (JRException ex) {
+            throw ExcepcionManager.lanzarExcepcionServicio(getClass(), log, ex,
+                    "mensaje.generar.reporte",
+                    "mensaje.generar.reporte.final");
+        } finally {
+            if (conection != null) {
+                try {
+                    Utilitario.cerrarConexion(conection);
+                } catch (SQLException ex) {
+                    log.warn("No se pudo cerrar la conexión del reporte", ex);
+                }
+            }
+        }
+        JRPdfExporter exporter = new JRPdfExporter();
+        exporter.setConfiguration(new SimplePdfExporterConfiguration());
+        ByteArrayOutputStream os = new ByteArrayOutputStream();
+        exporter.setExporterInput(SimpleExporterInput.getInstance(impresiones));
+        exporter.setExporterOutput(new SimpleOutputStreamExporterOutput(os));
+        exporter.exportReport();
+        return os.toByteArray();
     }
 
     /**

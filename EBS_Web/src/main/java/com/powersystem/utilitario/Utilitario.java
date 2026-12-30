@@ -461,6 +461,16 @@ public class Utilitario {
         return resultado;
     }
 
+    /**
+     * Indica si el usuario logueado tiene el rol asignado en sus perfiles
+     * (perfiles_roles). Usa la lista que guarda
+     * ServicioPermisos.obtenerRolesAsignadosUsuario al iniciar sesión.
+     */
+    public static boolean usuarioTieneRolAsignado(Roles rol) {
+        List<Long> roles = (List<Long>) JSFUtil.obtenerDeSesion("rolesAsignadosUsuario");
+        return roles != null && roles.contains(rol.getIdRol());
+    }
+
     public static boolean esAdministrador() {
         return (boolean) JSFUtil.obtenerDeSesion("administrador");
     }

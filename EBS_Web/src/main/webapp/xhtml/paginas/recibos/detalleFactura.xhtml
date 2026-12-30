@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Detalle de la factura seleccionada (columna derecha, sin ventana modal).
+    Anular un recibo se confirma en la misma tabla, bajo la fila del recibo.
+-->
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:p="http://primefaces.org/ui"
+                xmlns:h="http://java.sun.com/jsf/html"
+                xmlns:f="http://java.sun.com/jsf/core"
+                xmlns:ui="http://java.sun.com/jsf/facelets">
+
+    <h:panelGroup layout="block" styleClass="card cxc-card cxc-vacio" rendered="#{beanControlCuentas.detalle eq null}">
+        <i class="fa fa-hand-pointer-o"/>
+        <p>Seleccione una factura de la lista para ver su detalle, abonos y movimientos.</p>
+        <p class="cxc-ayuda">Para cobrar, marque la casilla de una o varias facturas.</p>
+    </h:panelGroup>
+
+    <h:panelGroup id="detalleFactura" layout="block" styleClass="card cxc-card cxc-detalle" rendered="#{beanControlCuentas.detalle ne null}">
+        <div class="cxc-detalle-cabecera">
+            <div>
+                <span class="cxc-celda-secundaria">#{beanControlCuentas.detalle.tipoFactura}</span>
+                <h2 id="consecutivoDetalle" class="cxc-consecutivo">#{beanControlCuentas.detalle.numeroConsecutivo}</h2>
+                <h:outputText value="#{beanControlCuentas.detalle.situacionDescripcion}" rendered="#{beanControlCuentas.detalle.credito}"
+                              styleClass="cxc-tag #{beanControlCuentas.detalle.rechazada ? 'cxc-tag-amarillo' : (beanControlCuentas.detalle.situacionCobro eq 'VIGENTE' ? (beanControlCuentas.detalle.historico ? 'cxc-tag-gris' : 'cxc-tag-azul') : 'cxc-tag-gris')}"/>
+                <h:outputText value="Histórico sin conciliar" rendered="#{beanControlCuentas.detalle.historico}" styleClass="cxc-tag cxc-tag-gris"/>
+                <span class="cxc-tag cxc-tag-borde" title="Estado del comprobante">#{beanControlCuentas.detalle.estado}</span>
+            </div>
+            <div class="cxc-detalle-saldo">
+                <span class="cxc-kpi-titulo">Saldo</span>
+                <h:outputText id="saldoDetalle" value="#{beanControlCuentas.detalle.saldo}" styleClass="cxc-saldo-grande">
+                    <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+                </h:outputText>
+                <span class="cxc-celda-secundaria">
+                    de
+                    <h:outputText value="#{beanControlCuentas.detalle.total}">
+                        <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+                    </h:outputText>
+                </span>
+            </div>
+        </div>
+
+        <h:panelGroup layout="block" styleClass="cxc-alerta cxc-alerta-amarilla" rendered="#{beanControlCuentas.detalle.rechazada}">
+            <strong><i class="fa fa-exclamation-triangle"/> Rechazada por Hacienda: no se le aplican abonos.</strong>
+            <ol>
+                <li>En Facturación, cree la factura que la sustituye con la referencia "Sustituye comprobante rechazado" (código 16).</li>
+                <li>La sustituta conserva la fecha de crédito de esta factura, así que el vencimiento no cambia.</li>
+                <li>Cobre la factura sustituta. Mientras tanto, esta factura sigue contando en la deuda del cliente.</li>
+            </ol>
+            <h:panelGroup layout="block" rendered="#{not empty beanControlCuentas.detalle.mensajeHacienda}" styleClass="cxc-mensaje-hacienda">
+                #{beanControlCuentas.detalle.mensajeHacienda}
+            </h:panelGroup>
+        </h:panelGroup>
+
+        <div class="cxc-datos">
+            <div><span>Fecha</span>
+                <h:outputText value="#{beanControlCuentas.detalle.fechaFactura}"><f:convertDateTime pattern="dd/MM/yyyy"/></h:outputText>
+            </div>
+            <div><span>Vence</span>
+                <h:outputText value="#{beanControlCuentas.detalle.fechaVencimiento}"><f:convertDateTime pattern="dd/MM/yyyy"/></h:outputText>
+                <h:outputText value="—" rendered="#{beanControlCuentas.detalle.fechaVencimiento eq null}"/>
+            </div>
+            <div><span>Atraso</span>
+                <h:outputText value="#{beanControlCuentas.detalle.diasAtraso gt 0 ? beanControlCuentas.detalle.diasAtraso.toString().concat(' días') : 'Sin atraso'}"
+                              styleClass="#{beanControlCuentas.detalle.diasAtraso gt 90 ? 'cxc-texto-rojo' : ''}"/>
+            </div>
+            <div><span>Plazo</span>#{empty beanControlCuentas.detalle.plazoCredito ? '—' : beanControlCuentas.detalle.plazoCredito.concat(' días')}</div>
+            <div><span>Agente</span>#{empty beanControlCuentas.detalle.agente or beanControlCuentas.detalle.agente eq '0' ? '—' : beanControlCuentas.detalle.agente}</div>
+            <div><span>Tienda</span>#{empty beanControlCuentas.detalle.tienda ? '—' : beanControlCuentas.detalle.tienda}</div>
+            <div><span>Creada por</span>#{beanControlCuentas.detalle.usuarioCreador}</div>
+            <h:panelGroup layout="block" rendered="#{beanControlCuentas.detalle.cancelada}">
+                <span>Cancelada</span>
+                <h:outputText value="#{beanControlCuentas.detalle.fechaCancelacion}"><f:convertDateTime pattern="dd/MM/yyyy"/></h:outputText>
+                #{beanControlCuentas.detalle.usuarioCancela}
+            </h:panelGroup>
+        </div>
+
+        <h:panelGroup layout="block" styleClass="cxc-acciones-detalle" rendered="#{beanControlCuentas.detalle.cobrable and beanControlCuentas.facturaSeleccionada ne null}">
+            <p:commandButton id="btnCobrarFactura" value="Cobrar esta factura" icon="fa fa-money"
+                             actionListener="#{beanControlCuentas.cobrarFacturaSeleccionada}" process="@this"
+                             update=":form_sisadmin:tablaFacturas :form_sisadmin:pieFacturas :form_sisadmin:lateral :form_sisadmin:mensajes"
+                             oncomplete="cxcFocoMonto(#{beanControlCuentas.detalle.idFactura})"/>
+        </h:panelGroup>
+
+        <p:tabView id="tabsDetalle" styleClass="cxc-tabs">
+            <p:tab id="tabAbonos" title="Abonos (#{beanControlCuentas.listaRecibos.size()})">
+                <h:panelGroup id="abonos" layout="block">
+                    <h:panelGroup rendered="#{empty beanControlCuentas.listaRecibos}" styleClass="cxc-ayuda">
+                        La factura no tiene abonos.
+                    </h:panelGroup>
+                    <h:panelGroup layout="block" styleClass="cxc-tabla-simple-contenedor" rendered="#{not empty beanControlCuentas.listaRecibos}">
+                        <table class="cxc-tabla-simple">
+                            <thead>
+                                <tr>
+                                    <th>Recibo</th>
+                                    <th class="cxc-num">Monto</th>
+                                    <th>Medio / referencia</th>
+                                    <th>Estado</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <ui:repeat value="#{beanControlCuentas.listaRecibos}" var="r">
+                                    <tr class="#{r.id_estado eq 29 ? 'cxc-fila-anulada' : ''}">
+                                        <td>
+                                            <strong>#{r.id_recibo}</strong>
+                                            <h:outputText rendered="#{not empty r.numero_recibo_manual}" styleClass="cxc-celda-secundaria"
+                                                          value=" Tal. #{r.numero_recibo_manual}"/>
+                                            <div class="cxc-celda-secundaria">
+                                                <h:outputText value="#{r.fecha}"><f:convertDateTime pattern="dd/MM/yyyy"/></h:outputText>
+                                            </div>
+                                        </td>
+                                        <td class="cxc-num">
+                                            <h:outputText value="#{r.monto_pago}"><f:convertNumber pattern="₡#,##0.00" locale="es"/></h:outputText>
+                                        </td>
+                                        <td>
+                                            #{beanControlCuentas.nombreMedioPago(r.id_medio_pago)}
+                                            <div class="cxc-celda-secundaria">#{r.numero_referencia}</div>
+                                        </td>
+                                        <td>
+                                            <span class="cxc-tag #{r.id_estado eq 29 ? 'cxc-tag-gris' : 'cxc-tag-verde'}">#{r.estado}</span>
+                                            <h:panelGroup layout="block" rendered="#{r.login_anula ne null}" styleClass="cxc-celda-secundaria">
+                                                #{r.login_anula}: #{r.motivo_anulacion}
+                                            </h:panelGroup>
+                                        </td>
+                                        <td class="cxc-acciones-fila">
+                                            <p:commandButton id="btnImprimirRecibo" icon="fa fa-print" title="Imprimir recibo" ajax="false"
+                                                             styleClass="cxc-btn-icono" actionListener="#{beanControlCuentas.imprimirRecibo(r)}">
+                                                <p:fileDownload value="#{beanControlCuentas.reporteRecibo}"/>
+                                            </p:commandButton>
+                                            <p:commandButton id="btnAnularRecibo" icon="fa fa-ban" title="Anular recibo" styleClass="cxc-btn-icono cxc-btn-peligro"
+                                                             rendered="#{beanControlCuentas.puedeAnularRecibos and r.id_estado eq 28 and beanControlCuentas.reciboAnular eq null}"
+                                                             actionListener="#{beanControlCuentas.prepararAnulacion(r)}" process="@this"
+                                                             update=":form_sisadmin:tabsDetalle:abonos"/>
+                                        </td>
+                                    </tr>
+                                    <h:panelGroup rendered="#{beanControlCuentas.reciboAnular ne null and beanControlCuentas.reciboAnular.id_recibo eq r.id_recibo}">
+                                        <tr class="cxc-fila-confirmacion">
+                                            <td colspan="5">
+                                                <div class="cxc-confirmacion">
+                                                    <strong>Anular el recibo #{r.id_recibo} por
+                                                        <h:outputText value="#{r.monto_pago}"><f:convertNumber pattern="₡#,##0.00" locale="es"/></h:outputText></strong>
+                                                    <span class="cxc-ayuda">El monto vuelve al saldo de la factura. Indique el motivo (mínimo 5 caracteres).</span>
+                                                    <p:inputTextarea id="motivoAnulacion" value="#{beanControlCuentas.motivoAnulacion}" rows="2"
+                                                                     maxlength="300" autoResize="false" placeholder="Motivo de la anulación"/>
+                                                    <div class="cxc-confirmacion-botones">
+                                                        <p:commandButton id="btnConfirmarAnulacion" value="Confirmar anulación" icon="fa fa-check"
+                                                                         styleClass="cxc-btn-peligro" process="@this motivoAnulacion"
+                                                                         actionListener="#{beanControlCuentas.confirmarAnulacion}"
+                                                                         update=":form_sisadmin:panelFacturas :form_sisadmin:kpisCliente :form_sisadmin:lateral :form_sisadmin:mensajes"/>
+                                                        <p:commandButton id="btnCancelarAnulacion" value="Cancelar" icon="fa fa-times" styleClass="cxc-btn-secundario"
+                                                                         process="@this" actionListener="#{beanControlCuentas.cancelarAnulacion}"
+                                                                         update=":form_sisadmin:tabsDetalle:abonos"/>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </h:panelGroup>
+                                </ui:repeat>
+                            </tbody>
+                        </table>
+                    </h:panelGroup>
+                </h:panelGroup>
+            </p:tab>
+
+            <p:tab id="tabMovimientos" title="Movimientos (#{beanControlCuentas.listaMovimientos.size()})">
+                <p:dataTable id="listaMovimientos" value="#{beanControlCuentas.listaMovimientos}" var="mov"
+                             rowKey="#{mov.idMovimiento}" paginator="true" rows="10" paginatorPosition="bottom"
+                             paginatorAlwaysVisible="false" styleClass="cxc-tabla cxc-tabla-compacta"
+                             emptyMessage="La factura no tiene movimientos registrados">
+                    <p:column style="width:26px">
+                        <p:rowToggler/>
+                    </p:column>
+                    <p:column headerText="Fecha" style="width:84px">
+                        <h:outputText value="#{mov.fecha}"><f:convertDateTime pattern="dd/MM/yyyy"/></h:outputText>
+                        <div class="cxc-celda-secundaria">
+                            <h:outputText value="#{mov.fecha}"><f:convertDateTime pattern="HH:mm"/></h:outputText>
+                        </div>
+                    </p:column>
+                    <p:column headerText="Movimiento">
+                        <div class="cxc-celda-principal">#{mov.tipoDescripcion}</div>
+                        <div class="cxc-celda-secundaria">#{mov.descripcion}</div>
+                    </p:column>
+                    <p:column headerText="Monto / saldo" styleClass="cxc-num" style="width:112px">
+                        <h:outputText value="#{mov.monto}" styleClass="#{mov.monto lt 0 ? 'cxc-texto-verde' : ''}">
+                            <f:convertNumber pattern="+#,##0.00;-#,##0.00" locale="es"/>
+                        </h:outputText>
+                        <h:panelGroup layout="block" styleClass="cxc-celda-secundaria" rendered="#{mov.saldoPosterior ne null}">
+                            saldo <h:outputText value="#{mov.saldoPosterior}"><f:convertNumber pattern="#,##0.00" locale="es"/></h:outputText>
+                        </h:panelGroup>
+                    </p:column>
+                    <p:rowExpansion>
+                        <div class="cxc-datos cxc-datos-movimiento">
+                            <div><span>Estado</span>
+                                <h:outputText value="#{mov.estadoAnterior} → " rendered="#{mov.estadoAnterior ne null and mov.estadoAnterior ne mov.estadoPosterior}"/>
+                                #{mov.estadoPosterior}
+                            </div>
+                            <div><span>Documento</span>#{mov.documentoTipo} #{mov.documentoNumero}</div>
+                            <div><span>Usuario</span>#{mov.login}</div>
+                            <div><span>Origen</span>#{mov.origen}</div>
+                            <div><span>Registrado</span>
+                                <h:outputText value="#{mov.registradoEn}"><f:convertDateTime pattern="dd/MM/yyyy HH:mm:ss"/></h:outputText>
+                            </div>
+                        </div>
+                        <h:panelGroup rendered="#{mov.tieneDetalle}">
+                            <pre class="detalleMovimiento">#{mov.detalle}</pre>
+                        </h:panelGroup>
+                    </p:rowExpansion>
+                </p:dataTable>
+            </p:tab>
+
+            <p:tab id="tabDatos" title="Datos">
+                <div class="cxc-datos cxc-datos-una-columna">
+                    <div><span>Condición de venta</span>#{beanControlCuentas.detalle.condicionVenta}</div>
+                    <div><span>Medio de pago</span>#{beanControlCuentas.detalle.medioPago}</div>
+                    <div><span>Estado del comprobante</span>#{beanControlCuentas.detalle.estado}</div>
+                    <div><span>Clave</span><span class="cxc-clave">#{beanControlCuentas.detalle.clave}</span></div>
+                </div>
+            </p:tab>
+        </p:tabView>
+    </h:panelGroup>
+
+</ui:composition>

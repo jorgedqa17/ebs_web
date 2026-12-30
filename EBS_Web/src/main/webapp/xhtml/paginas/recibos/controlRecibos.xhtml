@@ -1,38 +1,85 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Control de Cuentas: cartera de crédito, cuenta del cliente, detalle de la factura
+    y cobro de una o varias facturas (un recibo por factura).
+    Regla de diseño: todo ocurre en la misma página, sin ventanas modales.
+-->
 <ui:composition  template="/WEB-INF/template.xhtml"
+                 xmlns="http://www.w3.org/1999/xhtml"
                  xmlns:p="http://primefaces.org/ui"
                  xmlns:h="http://java.sun.com/jsf/html"
                  xmlns:f="http://java.sun.com/jsf/core"
                  xmlns:ui="http://java.sun.com/jsf/facelets">
 
-    <ui:define name="title">Control de Créditos</ui:define>
+    <ui:define name="title">Control de Cuentas</ui:define>
 
     <ui:define name="head">
-        <style type="text/css">
-            .nba-grid {
-                width: 100%;
-                table-layout: fixed;
-                word-wrap: break-word;
+        <script type="text/javascript">
+            //<![CDATA[
+            // Enter en un campo de texto no envía el formulario (lo maneja cada campo)
+            $(document).on('keydown', '.cxc input[type=text]', function (e) {
+                if (e.which === 13) {
+                    e.preventDefault();
+                    $(this).trigger('change');
+                }
+            });
+            function cxcFocoMonto(id) {
+                setTimeout(function () {
+                    var campo = $('input.cxc-monto-' + id + ':visible').first();
+                    if (campo.length) {
+                        campo.focus().select();
+                    }
+                }, 60);
             }
-        </style>
-        <style type="text/css">
-            .grid-pad .ui-panelgrid-content .ui-panelgrid-cell.ui-grid-col-12 {
-                padding-bottom: 10px;
+            function cxcFocoBuscador() {
+                setTimeout(function () {
+                    $('.cxc-buscador input:visible').first().focus();
+                }, 60);
             }
-        </style>
-
-
+            $(function () {
+                cxcFocoBuscador();
+            });
+            //]]>
+        </script>
     </ui:define>
-    <ui:define name="content"> 
 
-        <div class="ui-fluid">
-            <div class="ui-g">
-                <div class="ui-g-12">
+    <ui:define name="content">
+        <h:panelGroup id="cxc" layout="block" styleClass="ui-fluid cxc">
 
-                    <ui:include src="buscarFacturaClienteRecibo.xhtml"/>
-                    <ui:include src="generarRecibos.xhtml"/>
-                </div>
+            <div class="cxc-barra-superior">
+                <p:autoComplete id="buscadorCxc" styleClass="cxc-buscador"
+                                value="#{beanControlCuentas.textoBusqueda}"
+                                completeMethod="#{beanControlCuentas.completarBusqueda}"
+                                var="sug" itemLabel="#{sug.titulo}" itemValue="#{sug}" converter="ConvertidorResultadoBusqueda" forceSelection="true"
+                                minQueryLength="3" queryDelay="300" maxResults="15" scrollHeight="420"
+                                placeholder="Buscar cliente (nombre o cédula) o factura (consecutivo)…"
+                                emptyMessage="Sin resultados">
+                    <p:ajax event="itemSelect" listener="#{beanControlCuentas.seleccionarBusqueda}"
+                            update=":form_sisadmin:cxc :form_sisadmin:mensajes" oncomplete="cxcFocoBuscador()"/>
+                    <p:column style="width:28px">
+                        <i class="fa #{sug.esFactura ? 'fa-file-text-o' : 'fa-user'}"/>
+                    </p:column>
+                    <p:column>
+                        <div class="cxc-sug-titulo">#{sug.titulo}</div>
+                        <div class="cxc-sug-detalle">#{sug.detalle}</div>
+                    </p:column>
+                    <p:column style="text-align:right; white-space:nowrap">
+                        <h:outputText value="#{sug.saldo}" rendered="#{sug.saldo ne null and sug.saldo gt 0}">
+                            <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+                        </h:outputText>
+                    </p:column>
+                </p:autoComplete>
             </div>
-        </div>
+
+            <h:panelGroup layout="block" rendered="#{beanControlCuentas.vista eq 'CARTERA'}">
+                <ui:include src="cartera.xhtml"/>
+                <ui:include src="busquedaAvanzada.xhtml"/>
+            </h:panelGroup>
+
+            <h:panelGroup layout="block" rendered="#{beanControlCuentas.vista eq 'CLIENTE'}">
+                <ui:include src="cuentaCliente.xhtml"/>
+            </h:panelGroup>
+
+        </h:panelGroup>
     </ui:define>
 </ui:composition>

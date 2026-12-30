@@ -1,6 +1,8 @@
 package com.powersystem.util;
 
+import com.ebs.entidades.Usuario;
 import com.ebs.exception.BeanException;
+import com.powersystem.utilitario.Utilitario;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.beans.BeanInfo;
 import java.beans.Introspector;
@@ -81,6 +83,28 @@ public abstract class ServicioBase implements IServicioBase {
     }
 
     /**
+     * Marca la transacción actual con el login del usuario en sesión
+     * (variable ebs.usuario de PostgreSQL, válida solo hasta el fin de la
+     * transacción) para que los triggers de la bitácora
+     * searmedica.factura_movimiento registren quién hizo el cambio. Fuera de
+     * una petición web (procesos programados) no hace nada y los triggers
+     * usan el usuario del propio registro.
+     */
+    protected void marcarUsuarioAuditoria() {
+        try {
+            Usuario usuario = Utilitario.obtenerUsuario();
+            if (usuario == null || usuario.getLogin() == null) {
+                return;
+            }
+            em.createNativeQuery("SELECT set_config('ebs.usuario', ?1, true)")
+                    .setParameter(1, usuario.getLogin())
+                    .getSingleResult();
+        } catch (Exception e) {
+            log.warn("ServicioBase.marcarUsuarioAuditoria(): {}", e.getMessage());
+        }
+    }
+
+    /**
      * Crea un nuevo registro en la base de datos utilizando la entidad
      * solicitada
      *
@@ -90,7 +114,7 @@ public abstract class ServicioBase implements IServicioBase {
     @Override
     public void guardar(Object g) {
         try {
-
+            marcarUsuarioAuditoria();
             em.persist(g);
             em.flush();
         } catch (Exception e) {
@@ -108,6 +132,7 @@ public abstract class ServicioBase implements IServicioBase {
     @Override
     public void guardar(List<Object> lista) {
         try {
+            marcarUsuarioAuditoria();
             lista.forEach((p) -> {
                 em.persist(p);
             });
@@ -128,6 +153,7 @@ public abstract class ServicioBase implements IServicioBase {
     @Override
     public void actualizar(Object g) {
         try {
+            marcarUsuarioAuditoria();
             em.merge(g);
             em.flush();
         } catch (Exception e) {
@@ -146,6 +172,7 @@ public abstract class ServicioBase implements IServicioBase {
     @Override
     public void eliminar(Object g) throws BeanException {
         try {
+            marcarUsuarioAuditoria();
             em.remove(em.merge(g));
             em.flush();
         } catch (Exception e) {

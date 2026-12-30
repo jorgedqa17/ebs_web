@@ -213,18 +213,15 @@ public class ServicioPersona extends ServicioBase {
     public BigDecimal obtenerMontoDeudaCliente(Long idCliente, Long idCondVenta) {
         BigDecimal resultado = new BigDecimal("0.0");
         try {
+            // Deuda vencida según la regla única de searmedica.v_cxc_factura: incluye facturas sin
+            // abonos (monto_restante nulo) y rechazadas sin sustituir; excluye anuladas y sustituidas.
             StringBuilder consulta = new StringBuilder()
-                    .append(" SELECT    ")
-                    .append(" SUM(T1.MONTO_RESTANTE)  ")
-                    .append(" FROM  ")
-                    .append(" searmedica.factura t1  ")
-                    .append(" WHERE  ")
-                    .append(" t1.id_cliente = :idCliente   ")
-                    .append(" AND t1.id_cond_venta = :idCondVenta  ")
-                    .append(" AND t1.clave IS NOT NULL  ")
-                    .append(" AND t1.factura_cancelada = 0  ")
-                    .append(" AND T1.ID_ANULACION IS NULL  ")
-                    .append(" AND t1.fecha_factura + CAST(t1.plazo_credito || 'days' AS interval) <= now()  ");
+                    .append(" SELECT COALESCE(SUM(t1.saldo), 0) ")
+                    .append(" FROM searmedica.v_cxc_factura t1 ")
+                    .append(" WHERE t1.id_cliente = :idCliente ")
+                    .append(" AND t1.id_cond_venta = :idCondVenta ")
+                    .append(" AND t1.pendiente ")
+                    .append(" AND t1.fecha_vencimiento <= current_date ");
 
             Object objeto = (Object) em.createNativeQuery(consulta.toString())
                     .setParameter("idCliente", idCliente)

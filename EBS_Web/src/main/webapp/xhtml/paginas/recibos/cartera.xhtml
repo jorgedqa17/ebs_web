@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Vista Cartera: indicadores, antigüedad del saldo y clientes con saldo -->
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:p="http://primefaces.org/ui"
+                xmlns:h="http://java.sun.com/jsf/html"
+                xmlns:f="http://java.sun.com/jsf/core"
+                xmlns:ui="http://java.sun.com/jsf/facelets">
+
+    <div class="cxc-encabezado">
+        <h1>Cartera de crédito</h1>
+        <div class="cxc-encabezado-acciones">
+            <p:selectBooleanCheckbox id="chkHistorico" value="#{beanControlCuentas.incluirHistorico}">
+                <p:ajax listener="#{beanControlCuentas.actualizarCartera}" update=":form_sisadmin:cxc :form_sisadmin:mensajes"/>
+            </p:selectBooleanCheckbox>
+            <h:outputLabel for="chkHistorico" styleClass="cxc-etiqueta-check">
+                Incluir histórico sin conciliar (antes del
+                <h:outputText value="#{beanControlCuentas.inicioCartera}">
+                    <f:convertDateTime pattern="dd/MM/yyyy"/>
+                </h:outputText>)
+            </h:outputLabel>
+            <p:commandButton id="btnActualizarCartera" value="Actualizar" icon="fa fa-refresh" styleClass="cxc-btn-secundario"
+                             actionListener="#{beanControlCuentas.actualizarCartera}" process="@this"
+                             update=":form_sisadmin:cxc :form_sisadmin:mensajes"/>
+        </div>
+    </div>
+
+    <h:panelGroup id="kpisCartera" layout="block" styleClass="cxc-kpis">
+        <div class="cxc-kpi">
+            <span class="cxc-kpi-titulo">Por cobrar</span>
+            <h:outputText styleClass="cxc-kpi-valor" value="#{beanControlCuentas.resumen.porCobrar}">
+                <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+            </h:outputText>
+            <span class="cxc-kpi-nota">#{beanControlCuentas.resumen.clientes} clientes con saldo</span>
+        </div>
+        <div class="cxc-kpi cxc-kpi-rojo">
+            <span class="cxc-kpi-titulo">Vencido</span>
+            <h:outputText styleClass="cxc-kpi-valor" value="#{beanControlCuentas.resumen.vencido}">
+                <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+            </h:outputText>
+            <span class="cxc-kpi-nota">incluye lo que vence hoy</span>
+        </div>
+        <div class="cxc-kpi cxc-kpi-amarillo">
+            <span class="cxc-kpi-titulo">Vence en 7 días o menos</span>
+            <h:outputText styleClass="cxc-kpi-valor" value="#{beanControlCuentas.resumen.venceSieteDias}">
+                <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+            </h:outputText>
+            <span class="cxc-kpi-nota">para gestionar antes del vencimiento</span>
+        </div>
+        <div class="cxc-kpi cxc-kpi-amarillo">
+            <span class="cxc-kpi-titulo">Rechazadas sin sustituir</span>
+            <h:outputText styleClass="cxc-kpi-valor" value="#{beanControlCuentas.resumen.rechazadas}">
+                <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+            </h:outputText>
+            <span class="cxc-kpi-nota">#{beanControlCuentas.resumen.cantidadRechazadas} facturas: sustituirlas en Facturación</span>
+        </div>
+        <div class="cxc-kpi cxc-kpi-verde">
+            <span class="cxc-kpi-titulo">Cobrado este mes</span>
+            <h:outputText styleClass="cxc-kpi-valor" value="#{beanControlCuentas.resumen.cobradoMes}">
+                <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+            </h:outputText>
+            <span class="cxc-kpi-nota">recibos no anulados</span>
+        </div>
+    </h:panelGroup>
+
+    <div class="card cxc-card">
+        <h2 class="cxc-titulo-seccion">Antigüedad del saldo <span class="cxc-ayuda">clic en un tramo para ver sus clientes</span></h2>
+        <h:panelGroup id="barraAntiguedad" layout="block" styleClass="cxc-antiguedad">
+            <ui:repeat value="#{[0, 1, 2, 3, 4, 5]}" var="t">
+                <p:commandLink id="tramo" rendered="#{beanControlCuentas.resumen.getTramo(t) gt 0 and (t lt 5 or beanControlCuentas.incluirHistorico)}"
+                               styleClass="cxc-tramo cxc-tramo-#{t} #{beanControlCuentas.tramoSeleccionado eq t ? 'cxc-tramo-activo' : ''}"
+                               style="flex-grow: #{beanControlCuentas.resumen.getAnchoTramo(t)}"
+                               actionListener="#{beanControlCuentas.filtrarTramo(t)}" process="@this"
+                               update=":form_sisadmin:barraAntiguedad :form_sisadmin:panelClientes">
+                    <span class="cxc-tramo-nombre">#{beanControlCuentas.resumen.getNombreTramo(t)}</span>
+                    <h:outputText styleClass="cxc-tramo-monto" value="#{beanControlCuentas.resumen.getTramo(t)}">
+                        <f:convertNumber pattern="₡#,##0" locale="es"/>
+                    </h:outputText>
+                    <h:outputText styleClass="cxc-tramo-pct" value="#{beanControlCuentas.resumen.getPorcentajeTramo(t)}">
+                        <f:convertNumber pattern="0.0' %'" locale="es"/>
+                    </h:outputText>
+                </p:commandLink>
+            </ui:repeat>
+        </h:panelGroup>
+    </div>
+
+    <h:panelGroup id="panelClientes" layout="block" styleClass="card cxc-card">
+        <div class="cxc-tabla-encabezado">
+            <h2 class="cxc-titulo-seccion">
+                Clientes con saldo
+                <h:outputText id="contadorClientes" styleClass="cxc-contador" value="#{beanControlCuentas.listaClientesVisible.size()}"/>
+            </h2>
+            <h:panelGroup rendered="#{beanControlCuentas.tramoSeleccionado ne null}" styleClass="cxc-chip">
+                Tramo: #{beanControlCuentas.nombreTramoSeleccionado}
+                <p:commandLink id="quitarTramo" actionListener="#{beanControlCuentas.quitarFiltroTramo}" process="@this"
+                               update=":form_sisadmin:barraAntiguedad :form_sisadmin:panelClientes" title="Quitar filtro">
+                    <i class="fa fa-times"/>
+                </p:commandLink>
+            </h:panelGroup>
+            <p:inputText id="filtroClientes" value="#{beanControlCuentas.filtroClientes}" styleClass="cxc-filtro"
+                         placeholder="Filtrar por nombre o cédula">
+                <p:ajax event="keyup" delay="300" listener="#{beanControlCuentas.aplicarFiltroClientes}" update=":form_sisadmin:tablaClientes :form_sisadmin:resumenClientes :form_sisadmin:contadorClientes"/>
+            </p:inputText>
+        </div>
+
+        <p:dataTable id="tablaClientes" widgetVar="tablaClientes" value="#{beanControlCuentas.listaClientesVisible}" var="c"
+                     rowKey="#{c.idCliente}" selectionMode="single" selection="#{beanControlCuentas.clienteCartera}"
+                     paginator="true" rows="20" paginatorPosition="bottom" reflow="true"
+                     styleClass="cxc-tabla cxc-tabla-clicable"
+                     emptyMessage="No hay clientes con saldo para este filtro">
+            <p:ajax event="rowSelect" listener="#{beanControlCuentas.seleccionarClienteCartera}"
+                    update=":form_sisadmin:cxc :form_sisadmin:mensajes"/>
+            <p:column headerText="Cliente" sortBy="#{c.nombre}">
+                <span class="cxc-celda-principal cxc-bloque">#{c.nombre}</span>
+                <span class="cxc-celda-secundaria cxc-bloque">#{c.cedula}</span>
+            </p:column>
+            <p:column headerText="#{beanControlCuentas.nombreTramoSeleccionado}" rendered="#{beanControlCuentas.tramoSeleccionado ne null}"
+                      styleClass="cxc-num" style="width:130px">
+                <h:outputText value="#{c.getTramo(beanControlCuentas.tramoSeleccionado)}">
+                    <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+                </h:outputText>
+            </p:column>
+            <p:column headerText="Saldo" sortBy="#{c.saldo}" styleClass="cxc-num" style="width:130px">
+                <h:outputText value="#{c.saldo}" styleClass="cxc-fuerte">
+                    <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+                </h:outputText>
+            </p:column>
+            <p:column headerText="Vencido" sortBy="#{c.vencido}" styleClass="cxc-num" style="width:130px">
+                <h:outputText value="#{c.vencido}" styleClass="#{c.vencido gt 0 ? 'cxc-texto-rojo' : ''}">
+                    <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+                </h:outputText>
+            </p:column>
+            <p:column headerText="+90 días" sortBy="#{c.masNoventa}" styleClass="cxc-num" style="width:120px">
+                <h:outputText value="#{c.masNoventa}" rendered="#{c.masNoventa gt 0}">
+                    <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+                </h:outputText>
+            </p:column>
+            <p:column headerText="Facturas" sortBy="#{c.facturasPendientes}" styleClass="cxc-num" style="width:80px">
+                #{c.facturasPendientes}
+                <h:outputText rendered="#{c.cantidadRechazadas gt 0}" styleClass="cxc-tag cxc-tag-amarillo"
+                              value="#{c.cantidadRechazadas} rech." title="Rechazadas por Hacienda sin sustituir"/>
+            </p:column>
+            <p:column headerText="Máx. atraso" sortBy="#{c.maximoAtraso}" styleClass="cxc-num" style="width:95px">
+                <h:outputText value="#{c.maximoAtraso} días" rendered="#{c.maximoAtraso gt 0}"
+                              styleClass="cxc-tag #{c.maximoAtraso gt 90 ? 'cxc-tag-rojo' : 'cxc-tag-naranja'}"/>
+            </p:column>
+            <p:column headerText="Último abono" sortBy="#{c.ultimoAbono}" style="width:105px">
+                <h:outputText value="#{c.ultimoAbono}">
+                    <f:convertDateTime pattern="dd/MM/yyyy"/>
+                </h:outputText>
+                <h:outputText value="Nunca" rendered="#{c.ultimoAbono eq null}" styleClass="cxc-celda-secundaria"/>
+            </p:column>
+        </p:dataTable>
+        <h:panelGroup id="resumenClientes" layout="block" styleClass="cxc-pie-tabla">
+            Total de la lista:
+            <h:outputText value="#{beanControlCuentas.saldoClientesVisibles}" styleClass="cxc-fuerte">
+                <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+            </h:outputText>
+        </h:panelGroup>
+    </h:panelGroup>
+
+</ui:composition>

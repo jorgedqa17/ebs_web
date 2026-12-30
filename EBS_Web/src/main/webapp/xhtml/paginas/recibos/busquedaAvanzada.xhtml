@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Búsqueda avanzada de facturas (la antigua pestaña "Lista de facturas"), plegada por defecto -->
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:p="http://primefaces.org/ui"
+                xmlns:h="http://java.sun.com/jsf/html"
+                xmlns:f="http://java.sun.com/jsf/core"
+                xmlns:ui="http://java.sun.com/jsf/facelets">
+
+    <p:fieldset id="busquedaAvanzada" legend="Búsqueda avanzada de facturas" toggleable="true" collapsed="true"
+                toggleSpeed="200" styleClass="cxc-fieldset">
+        <div class="ui-g cxc-filtros">
+            <div class="ui-g-12 ui-md-6 ui-lg-3">
+                <p:outputLabel for="fechaDesde" value="#{label['cierre.fecha.desde']}"/>
+                <p:calendar id="fechaDesde" value="#{beanControlCuentas.fechaInicio}" showOn="button" pattern="dd-MM-yyyy" mask="true"/>
+            </div>
+            <div class="ui-g-12 ui-md-6 ui-lg-3">
+                <p:outputLabel for="fechaHasta" value="#{label['cierre.fecha.hasta']}"/>
+                <p:calendar id="fechaHasta" value="#{beanControlCuentas.fechaFin}" showOn="button" pattern="dd-MM-yyyy" mask="true"/>
+            </div>
+            <div class="ui-g-12 ui-md-6 ui-lg-3">
+                <p:outputLabel for="listaCondicionVenta" value="Condición de venta"/>
+                <p:selectOneMenu id="listaCondicionVenta" converter="ConvertidorListaDesplegables" value="#{beanControlCuentas.idCondicionVentaSeleccionado}">
+                    <f:selectItem itemLabel="Todas" itemValue="0"/>
+                    <f:selectItems value="#{beanControlCuentas.listaCondicionVenta}" var="condVenta"
+                                   itemLabel="#{condVenta.descripcion}" itemValue="#{condVenta.id_cond_venta}"/>
+                </p:selectOneMenu>
+            </div>
+            <div class="ui-g-12 ui-md-6 ui-lg-3">
+                <p:outputLabel for="listaMedioPago" value="Medio de pago"/>
+                <p:selectOneMenu id="listaMedioPago" converter="ConvertidorListaDesplegables" value="#{beanControlCuentas.idMedioPagoSeleccionado}">
+                    <f:selectItem itemLabel="Todos" itemValue="0"/>
+                    <f:selectItems value="#{beanControlCuentas.listaMedioPago}" var="medioPago"
+                                   itemLabel="#{medioPago.descripcion}" itemValue="#{medioPago.id_medio_pago}"/>
+                </p:selectOneMenu>
+            </div>
+            <div class="ui-g-12 ui-md-6 ui-lg-3">
+                <p:outputLabel for="listaTipoFactura" value="Tipo de factura"/>
+                <p:selectOneMenu id="listaTipoFactura" converter="ConvertidorListaDesplegables" value="#{beanControlCuentas.idTipoFacturaSeleccionada}">
+                    <f:selectItem itemLabel="Todos" itemValue="0"/>
+                    <f:selectItems value="#{beanControlCuentas.listaTiposFacturas}" var="tipoFactura"
+                                   itemLabel="#{tipoFactura.descripcion}" itemValue="#{tipoFactura.id_tipo_factura}"/>
+                </p:selectOneMenu>
+            </div>
+            <div class="ui-g-12 ui-md-6 ui-lg-3">
+                <p:outputLabel for="listaUsuarios" value="Usuario"/>
+                <p:selectOneMenu id="listaUsuarios" converter="ConvertidorListasString" value="#{beanControlCuentas.usuarioSeleccionado}">
+                    <f:selectItem itemLabel="Todos" itemValue=""/>
+                    <f:selectItems value="#{beanControlCuentas.listaUsuarios}" var="usuario"
+                                   itemLabel="#{usuario.login}" itemValue="#{usuario.login}"/>
+                </p:selectOneMenu>
+            </div>
+            <div class="ui-g-12 ui-md-6 ui-lg-3">
+                <p:outputLabel for="listaBodegas" value="Tienda"/>
+                <p:selectOneMenu id="listaBodegas" converter="ConvertidorListaDesplegables" value="#{beanControlCuentas.idBodegaSeleccionada}">
+                    <f:selectItem itemLabel="Todas" itemValue="0"/>
+                    <f:selectItems value="#{beanControlCuentas.listaBodegas}" var="bodega"
+                                   itemLabel="#{bodega.descripcion}" itemValue="#{bodega.bodegaPK.id_bodega}"/>
+                </p:selectOneMenu>
+            </div>
+            <div class="ui-g-12 ui-md-6 ui-lg-3">
+                <p:outputLabel for="listaEstados" value="Estado"/>
+                <p:selectOneMenu id="listaEstados" converter="ConvertidorListaDesplegables" value="#{beanControlCuentas.idEstadoSeleccionado}">
+                    <f:selectItem itemLabel="Todos" itemValue="0"/>
+                    <f:selectItems value="#{beanControlCuentas.listaEstadosFactura}" var="estado"
+                                   itemLabel="#{estado.descripcion}" itemValue="#{estado.idEstado}"/>
+                </p:selectOneMenu>
+            </div>
+            <div class="ui-g-12 ui-md-4 ui-lg-2">
+                <p:commandButton id="btnBuscarFacturas" value="#{label['cierre.buscar']}" icon="fa fa-search"
+                                 actionListener="#{beanControlCuentas.buscarFacturasAvanzada}"
+                                 process="@this :form_sisadmin:busquedaAvanzada"
+                                 update=":form_sisadmin:resultadoAvanzada :form_sisadmin:mensajes"/>
+            </div>
+        </div>
+
+        <h:panelGroup id="resultadoAvanzada" layout="block">
+            <p:dataTable id="tablaFacturasAvanzada" value="#{beanControlCuentas.listaFacturasAvanzada}" var="factura"
+                         rendered="#{not empty beanControlCuentas.listaFacturasAvanzada}"
+                         rowKey="#{factura.idFactura}" paginator="true" rows="10" paginatorPosition="bottom" reflow="true"
+                         filteredValue="#{beanControlCuentas.listaFacturasAvanzadaFiltro}"
+                         styleClass="cxc-tabla" emptyMessage="#{label['tabla.vacia']}">
+                <p:column headerText="Consecutivo" filterBy="#{factura.numeroConsecutivo}" filterMatchMode="contains">
+                    #{factura.numeroConsecutivo}
+                </p:column>
+                <p:column headerText="Cliente" filterBy="#{factura.nombreCliente}" filterMatchMode="contains">
+                    #{factura.nombreCliente}
+                </p:column>
+                <p:column headerText="Estado" style="width:150px">
+                    #{factura.estadoFactura}
+                </p:column>
+                <p:column headerText="Total" styleClass="cxc-num" style="width:140px">
+                    <h:outputText value="#{factura.montoTotalComprobante}">
+                        <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+                    </h:outputText>
+                </p:column>
+                <p:column style="width:110px">
+                    <p:commandButton value="Ver" icon="fa fa-arrow-right" styleClass="cxc-btn-secundario"
+                                     actionListener="#{beanControlCuentas.abrirFacturaAvanzada(factura)}" process="@this"
+                                     update=":form_sisadmin:cxc :form_sisadmin:mensajes"/>
+                </p:column>
+            </p:dataTable>
+        </h:panelGroup>
+    </p:fieldset>
+
+</ui:composition>

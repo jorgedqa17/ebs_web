@@ -1873,6 +1873,18 @@ public class BeanFactura {
                 return resultado;
             }
 
+            // Sustitución de una factura rechazada: debe seguir rechazada, ser del mismo cliente y no tener otro sustituto
+            if (this.informacionReferenciaDocumento.getIdFacturaReferencia() != null) {
+                String error = this.servicioFactura.validarSustitucionFacturaRechazada(
+                        this.informacionReferenciaDocumento.getIdFacturaReferencia(),
+                        clienteSeleccionado == null ? null : clienteSeleccionado.getId_cliente(),
+                        facturaNueva == null ? null : facturaNueva.getId_factura());
+                if (error != null) {
+                    MensajeUtil.agregarMensajeAdvertencia(error);
+                    return false;
+                }
+            }
+
         }
         boolean lineasConProblemas = false;
         for (ModeloProducto modeloProducto : this.listaProductoPorFacturar) {

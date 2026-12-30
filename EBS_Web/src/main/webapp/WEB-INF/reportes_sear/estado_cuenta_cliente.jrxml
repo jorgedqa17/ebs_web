@@ -10,16 +10,26 @@
 	<parameter name="idCondicionVenta" class="java.lang.Long"/>
 	<parameter name="rutaSubReportes" class="java.lang.String"/>
 	<queryString>
-		<![CDATA[SELECT DISTINCT T1.ID_FACTURA, t1.fecha_factura + CAST(t1.plazo_credito|| 'days' AS INTERVAL) AS FECHA_VENCIMIENTO, T1.PLAZO_CREDITO, T1.NUMERO_CONSECUTIVO, T1.CLAVE, T1.TOTAL_COMPROBANTE, T1.MONTO_RESTANTE, T4.NUMERO_CEDULA, COALESCE(T4.NOMBRE,'') ||' '||COALESCE(T4.PRIMER_APELLIDO,'')||' '||COALESCE(T4.SEGUNDO_APELLIDO,'') AS NOMBRE , T1.FECHA_FACTURA
-FROM SEARMEDICA.FACTURA T1  INNER JOIN SEARMEDICA.CLIENTE T3
-ON T1.ID_CLIENTE = T3.ID_CLIENTE INNER JOIN SEARMEDICA.PERSONA T4
+		<![CDATA[SELECT V.ID_FACTURA,
+       CAST(V.FECHA_VENCIMIENTO AS TIMESTAMP) AS FECHA_VENCIMIENTO,
+       V.PLAZO_CREDITO, V.NUMERO_CONSECUTIVO, V.CLAVE, V.TOTAL_COMPROBANTE,
+       V.SALDO AS MONTO_RESTANTE,
+       T4.NUMERO_CEDULA,
+       COALESCE(T4.NOMBRE,'') ||' '||COALESCE(T4.PRIMER_APELLIDO,'')||' '||COALESCE(T4.SEGUNDO_APELLIDO,'') AS NOMBRE,
+       V.FECHA_FACTURA,
+       V.DIAS_ATRASO,
+       V.PENDIENTE,
+       CASE WHEN V.SITUACION_COBRO = 'RECHAZADA_SIN_SUSTITUIR' THEN 2 ELSE 1 END AS GRUPO,
+       CASE WHEN V.SITUACION_COBRO = 'RECHAZADA_SIN_SUSTITUIR'
+            THEN 'Rechazadas por Hacienda pendientes de sustituir'
+            ELSE 'Facturas aprobadas y en trámite en Hacienda' END AS GRUPO_DESCRIPCION
+FROM SEARMEDICA.V_CXC_FACTURA V INNER JOIN SEARMEDICA.CLIENTE T3
+ON V.ID_CLIENTE = T3.ID_CLIENTE INNER JOIN SEARMEDICA.PERSONA T4
 ON T3.NUMERO_CEDULA = T4.NUMERO_CEDULA
-WHERE T1.ID_CLIENTE =    $P{idCliente} 
-AND T1.ID_COND_VENTA =  $P{idCondicionVenta} 
-AND T1.CLAVE IS NOT NULL
---AND T1.FACTURA_CANCELADA =0
-AND T1.ID_ANULACION IS NULL
-GROUP BY T1.ID_FACTURA,  T4.NUMERO_CEDULA]]>
+WHERE V.ID_CLIENTE = $P{idCliente}
+AND V.ID_COND_VENTA = $P{idCondicionVenta}
+AND V.CUENTA_DEUDA
+ORDER BY GRUPO, V.FECHA_BASE_CREDITO, V.ID_FACTURA]]>
 	</queryString>
 	<field name="id_factura" class="java.lang.Long">
 		<property name="com.jaspersoft.studio.field.label" value="id_factura"/>
@@ -51,6 +61,18 @@ GROUP BY T1.ID_FACTURA,  T4.NUMERO_CEDULA]]>
 	<field name="fecha_factura" class="java.sql.Timestamp">
 		<property name="com.jaspersoft.studio.field.label" value="fecha_factura"/>
 	</field>
+	<field name="dias_atraso" class="java.lang.Integer">
+		<property name="com.jaspersoft.studio.field.label" value="dias_atraso"/>
+	</field>
+	<field name="pendiente" class="java.lang.Boolean">
+		<property name="com.jaspersoft.studio.field.label" value="pendiente"/>
+	</field>
+	<field name="grupo" class="java.lang.Integer">
+		<property name="com.jaspersoft.studio.field.label" value="grupo"/>
+	</field>
+	<field name="grupo_descripcion" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.label" value="grupo_descripcion"/>
+	</field>
 	<variable name="totalFacturas" class="java.math.BigDecimal" resetType="None" incrementType="Report" calculation="Sum">
 		<variableExpression><![CDATA[$F{total_comprobante}]]></variableExpression>
 	</variable>
@@ -60,6 +82,52 @@ GROUP BY T1.ID_FACTURA,  T4.NUMERO_CEDULA]]>
 	<variable name="totalPagado" class="java.math.BigDecimal">
 		<variableExpression><![CDATA[$V{totalFacturas}.subtract($V{totalRestante} )]]></variableExpression>
 	</variable>
+	<variable name="subtotalGrupo" class="java.math.BigDecimal" resetType="Group" resetGroup="grupoSituacion" calculation="Sum">
+		<variableExpression><![CDATA[$F{pendiente} ? $F{monto_restante} : java.math.BigDecimal.ZERO]]></variableExpression>
+	</variable>
+	<group name="grupoSituacion">
+		<groupExpression><![CDATA[$F{grupo}]]></groupExpression>
+		<groupHeader>
+			<band height="24">
+				<textField isBlankWhenNull="true">
+					<reportElement mode="Opaque" x="0" y="4" width="555" height="18" backcolor="#E6E6E6" uuid="6c1f7f0e-4b7a-4d1e-9a51-1c2d3e4f5a01"/>
+					<textElement verticalAlignment="Middle">
+						<font size="10" isBold="true"/>
+						<paragraph leftIndent="4"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{grupo_descripcion}]]></textFieldExpression>
+				</textField>
+			</band>
+			<band height="28">
+				<printWhenExpression><![CDATA[$F{grupo} == 2]]></printWhenExpression>
+				<staticText>
+					<reportElement x="0" y="0" width="555" height="26" forecolor="#8A5A00" uuid="6c1f7f0e-4b7a-4d1e-9a51-1c2d3e4f5a02"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isItalic="true"/>
+					</textElement>
+					<text><![CDATA[Facturas rechazadas por el Ministerio de Hacienda que aún no se han sustituido. Se mantienen en la deuda; el cobro se aplicará a la factura que las sustituya, que conserva la fecha de vencimiento original.]]></text>
+				</staticText>
+			</band>
+		</groupHeader>
+		<groupFooter>
+			<band height="22">
+				<staticText>
+					<reportElement x="300" y="2" width="140" height="18" uuid="6c1f7f0e-4b7a-4d1e-9a51-1c2d3e4f5a03"/>
+					<textElement textAlignment="Right" verticalAlignment="Middle">
+						<font size="10" isBold="true"/>
+					</textElement>
+					<text><![CDATA[Subtotal adeudado:]]></text>
+				</staticText>
+				<textField pattern="#,##0.00" isBlankWhenNull="true">
+					<reportElement x="440" y="2" width="115" height="18" uuid="6c1f7f0e-4b7a-4d1e-9a51-1c2d3e4f5a04"/>
+					<textElement textAlignment="Right" verticalAlignment="Middle">
+						<font size="10" isBold="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$V{subtotalGrupo}]]></textFieldExpression>
+				</textField>
+			</band>
+		</groupFooter>
+	</group>
 	<title>
 		<band height="120" splitType="Stretch">
 			<staticText>
@@ -132,13 +200,13 @@ GROUP BY T1.ID_FACTURA,  T4.NUMERO_CEDULA]]>
 				<text><![CDATA[Total Adeudado]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="256" y="0" width="94" height="20" uuid="d2ab5c44-89f4-4c82-8777-34cdae4004aa">
+				<reportElement x="230" y="0" width="70" height="20" uuid="d2ab5c44-89f4-4c82-8777-34cdae4004aa">
 					<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="50a0f15b-eeca-48cf-92f4-21bc6d26ec0d"/>
 				</reportElement>
 				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font size="10" isBold="true"/>
 				</textElement>
-				<text><![CDATA[Fecha Vencimiento]]></text>
+				<text><![CDATA[Vence]]></text>
 			</staticText>
 			<staticText>
 				<reportElement x="350" y="0" width="90" height="20" uuid="c6a4da44-4452-4f15-90da-056b5412bac3">
@@ -150,13 +218,20 @@ GROUP BY T1.ID_FACTURA,  T4.NUMERO_CEDULA]]>
 				<text><![CDATA[Total Factura]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="160" y="0" width="96" height="20" uuid="660b7164-db48-4a63-8291-b3226953084c">
+				<reportElement x="160" y="0" width="70" height="20" uuid="660b7164-db48-4a63-8291-b3226953084c">
 					<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="50a0f15b-eeca-48cf-92f4-21bc6d26ec0d"/>
 				</reportElement>
 				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font size="10" isBold="true"/>
 				</textElement>
-				<text><![CDATA[Fecha Facturación]]></text>
+				<text><![CDATA[Fecha]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="300" y="0" width="50" height="20" uuid="6c1f7f0e-4b7a-4d1e-9a51-1c2d3e4f5a05"/>
+				<textElement textAlignment="Right" verticalAlignment="Middle">
+					<font size="10" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Atraso]]></text>
 			</staticText>
 			<staticText>
 				<reportElement x="120" y="0" width="40" height="20" uuid="b6f381c4-6f5a-4537-8ea5-bf861b6f9bc3">
@@ -196,26 +271,33 @@ GROUP BY T1.ID_FACTURA,  T4.NUMERO_CEDULA]]>
 				<textFieldExpression><![CDATA[$F{plazo_credito}+" días"]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true" pattern="dd/MM/yyyy" isBlankWhenNull="true">
-				<reportElement x="161" y="0" width="96" height="13" uuid="4029341e-cb8f-4bdc-97f3-9b4bc6b9f4ab"/>
+				<reportElement x="161" y="0" width="70" height="13" uuid="4029341e-cb8f-4bdc-97f3-9b4bc6b9f4ab"/>
 				<textElement verticalAlignment="Top">
 					<font size="10"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{fecha_factura}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true" pattern="dd/MM/yyyy" isBlankWhenNull="true">
-				<reportElement x="257" y="0" width="94" height="13" uuid="85d19ec5-1fd8-4ff3-8263-dc0d11a7d3dc">
+				<reportElement x="231" y="0" width="70" height="13" uuid="85d19ec5-1fd8-4ff3-8263-dc0d11a7d3dc">
 					<property name="com.jaspersoft.studio.spreadsheet.connectionID" value="5006dc7e-cff3-421f-af9a-9b4a0002ab9c"/>
 				</reportElement>
 				<textFieldExpression><![CDATA[$F{fecha_vencimiento}]]></textFieldExpression>
 			</textField>
-			<textField isStretchWithOverflow="true" pattern="#,##0.000" isBlankWhenNull="true">
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="301" y="0" width="50" height="13" forecolor="#B00000" uuid="6c1f7f0e-4b7a-4d1e-9a51-1c2d3e4f5a06"/>
+				<textElement textAlignment="Right" verticalAlignment="Top">
+					<font size="10"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{dias_atraso} != null && $F{dias_atraso} > 0 ? $F{dias_atraso} + " d" : ""]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0.00" isBlankWhenNull="true">
 				<reportElement x="351" y="0" width="90" height="13" uuid="b8a82a6c-a347-45eb-99ef-486fc0757aff"/>
 				<textElement textAlignment="Right" verticalAlignment="Top">
 					<font size="10"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{total_comprobante}]]></textFieldExpression>
 			</textField>
-			<textField isStretchWithOverflow="true" pattern="#,##0.###" isBlankWhenNull="true">
+			<textField isStretchWithOverflow="true" pattern="#,##0.00" isBlankWhenNull="true">
 				<reportElement positionType="Float" x="441" y="0" width="114" height="13" uuid="c60ed8fa-2c39-4a43-b583-6107cffc08e7"/>
 				<textElement textAlignment="Right" verticalAlignment="Top">
 					<font size="10"/>
@@ -253,7 +335,7 @@ GROUP BY T1.ID_FACTURA,  T4.NUMERO_CEDULA]]>
 	<summary>
 		<band height="38" splitType="Stretch">
 			<subreport>
-				<reportElement x="294" y="9" width="220" height="20" isRemoveLineWhenBlank="true" uuid="f25093b9-6d24-4d97-86c6-d557d8a53312"/>
+				<reportElement x="255" y="9" width="300" height="20" isRemoveLineWhenBlank="true" uuid="f25093b9-6d24-4d97-86c6-d557d8a53312"/>
 				<subreportParameter name="idCliente">
 					<subreportParameterExpression><![CDATA[$P{idCliente}]]></subreportParameterExpression>
 				</subreportParameter>

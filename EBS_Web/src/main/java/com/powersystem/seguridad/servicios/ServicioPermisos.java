@@ -27,6 +27,47 @@ public class ServicioPermisos extends ServicioBase {
 
     private static final long serialVersionUID = 1L;
 
+    /**
+     * Consulta de los roles realmente asignados al usuario (usuario ->
+     * perfiles -> perfiles_roles). A diferencia de obtenerRolesUsuario, no
+     * pasa por pantallas_roles.
+     */
+    private static final String SQL_ROLES_ASIGNADOS = "select distinct pr.id_rol "
+            + "from searmedica.usuario u "
+            + "inner join searmedica.usuario_perfiles up on u.id_usuario = up.id_usuario "
+            + "inner join searmedica.perfiles_roles pr on up.id_perfil = pr.id_perfil "
+            + "where u.login = :login ";
+
+    /**
+     * Guarda en sesión ("rolesAsignadosUsuario") los id de rol asignados al
+     * usuario logueado. Se usa con Utilitario.usuarioTieneRolAsignado.
+     */
+    public void obtenerRolesAsignadosUsuario() {
+        Usuario usuarioLogueado = (Usuario) JSFUtil.obtenerDeSesion("Usuario");
+        List<Long> roles = new ArrayList<>();
+        for (Object idRol : em.createNativeQuery(SQL_ROLES_ASIGNADOS)
+                .setParameter("login", usuarioLogueado.getLogin())
+                .getResultList()) {
+            roles.add(Long.parseLong(idRol.toString()));
+        }
+        JSFUtil.guardarEnSesion("rolesAsignadosUsuario", roles);
+    }
+
+    /**
+     * Valida contra la base de datos si el usuario tiene el rol asignado. Para
+     * validaciones en los servicios, sin depender de la sesión.
+     */
+    public boolean usuarioTieneRol(String login, Long idRol) {
+        for (Object rol : em.createNativeQuery(SQL_ROLES_ASIGNADOS)
+                .setParameter("login", login)
+                .getResultList()) {
+            if (Long.valueOf(rol.toString()).equals(idRol)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public void obtenerRolesUsuario() {
         Usuario usuarioLogueado = (Usuario) JSFUtil.obtenerDeSesion("Usuario");
         try {

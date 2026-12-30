@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Panel de cobro (columna derecha, en lugar de un diálogo). Los montos se editan en la tabla de
+    facturas; aquí van los datos comunes. Cada factura marcada genera su propio recibo.
+    El texto del botón ("Generar 2 recibos por ₡X") hace de confirmación.
+-->
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:p="http://primefaces.org/ui"
+                xmlns:h="http://java.sun.com/jsf/html"
+                xmlns:f="http://java.sun.com/jsf/core"
+                xmlns:ui="http://java.sun.com/jsf/facelets">
+
+    <!-- ===================== Cobro en preparación ===================== -->
+    <h:panelGroup id="panelCobro" layout="block" styleClass="card cxc-card cxc-cobro" rendered="#{beanControlCuentas.modoPanel eq 'COBRO'}">
+        <h2 class="cxc-titulo-seccion"><i class="fa fa-money"/> Cobro de #{beanControlCuentas.cantidadMarcadas}
+            #{beanControlCuentas.cantidadMarcadas eq 1 ? 'factura' : 'facturas'}</h2>
+        <p class="cxc-ayuda">Ajuste cada monto en la columna "Monto a aplicar" de la tabla. Se genera un recibo por factura.</p>
+
+        <h:panelGroup id="resumenLineas" layout="block">
+            <table class="cxc-tabla-simple cxc-resumen-cobro">
+                <thead>
+                    <tr>
+                        <th>Factura</th>
+                        <th class="cxc-num">A aplicar</th>
+                        <th class="cxc-num">Saldo después</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <ui:repeat value="#{beanControlCuentas.facturasMarcadas}" var="m">
+                        <tr class="#{m.errorCobro ne null ? 'cxc-fila-error' : ''}">
+                            <td class="cxc-consecutivo">#{m.numeroConsecutivo}</td>
+                            <td class="cxc-num">
+                                <h:outputText value="#{m.montoAplicar}"><f:convertNumber pattern="₡#,##0.00" locale="es"/></h:outputText>
+                            </td>
+                            <td class="cxc-num">
+                                <h:outputText value="#{m.saldoDespues}" styleClass="#{m.saldoDespues.signum() eq 0 ? 'cxc-texto-verde' : ''}">
+                                    <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+                                </h:outputText>
+                                <h:outputText value=" (cancela)" rendered="#{m.saldoDespues.signum() eq 0}" styleClass="cxc-texto-verde"/>
+                            </td>
+                        </tr>
+                    </ui:repeat>
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td>Total</td>
+                        <td class="cxc-num">
+                            <h:outputText value="#{beanControlCuentas.totalAplicar}" styleClass="cxc-fuerte">
+                                <f:convertNumber pattern="₡#,##0.00" locale="es"/>
+                            </h:outputText>
+                        </td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </h:panelGroup>
+
+        <h:panelGroup id="datosCobro" layout="block" styleClass="cxc-form-cobro">
+            <div class="cxc-campo">
+                <p:outputLabel for="montoRecibido" value="Monto recibido (opcional)"/>
+                <div class="cxc-campo-con-boton">
+                    <p:inputNumber id="montoRecibido" value="#{beanControlCuentas.montoRecibido}" symbol="₡"
+                                   decimalSeparator="," thousandSeparator="." decimalPlaces="2" minValue="0"
+                                   inputStyleClass="cxc-monto-recibido"/>
+                    <p:commandButton id="btnDistribuir" value="Distribuir" icon="fa fa-sort-amount-asc" styleClass="cxc-btn-secundario"
+                                     title="Reparte el monto de la factura más antigua a la más nueva"
+                                     actionListener="#{beanControlCuentas.distribuir}" process="@this montoRecibido"
+                                     update=":form_sisadmin:tablaFacturas :form_sisadmin:pieFacturas :form_sisadmin:lateral :form_sisadmin:mensajes"/>
+                </div>
+                <span class="cxc-ayuda">Si lo indica, la suma de los montos debe ser igual a lo recibido (no hay saldo a favor).</span>
+            </div>
+
+            <div class="cxc-campo">
+                <p:outputLabel for="medioPago" value="Medio de pago"/>
+                <p:selectOneButton id="medioPago" value="#{beanControlCuentas.medioRapido}" converter="javax.faces.Long" styleClass="cxc-botonera" unselectable="false">
+                    <f:selectItem itemValue="#{1}" itemLabel="Efectivo"/>
+                    <f:selectItem itemValue="#{4}" itemLabel="Transferencia"/>
+                    <f:selectItem itemValue="#{7}" itemLabel="SINPE Móvil"/>
+                    <f:selectItem itemValue="#{3}" itemLabel="Cheque"/>
+                    <f:selectItem itemValue="#{-1}" itemLabel="Otro"/>
+                    <p:ajax process="@this" update="datosCobro"/>
+                </p:selectOneButton>
+                <p:selectOneMenu id="medioPagoOtro" value="#{beanControlCuentas.idMedioPagoOtro}" converter="javax.faces.Long"
+                                 rendered="#{beanControlCuentas.medioRapido eq -1}" styleClass="cxc-medio-otro">
+                    <f:selectItem itemLabel="Seleccione el medio de pago" itemValue="#{null}" noSelectionOption="true"/>
+                    <f:selectItems value="#{beanControlCuentas.mediosPagoOtros}" var="mo"
+                                   itemLabel="#{mo.descripcion}" itemValue="#{mo.id_medio_pago}"/>
+                    <p:ajax process="@this" update="datosCobro"/>
+                </p:selectOneMenu>
+            </div>
+
+            <div class="cxc-campo">
+                <p:outputLabel for="referencia"
+                               value="Referencia #{beanControlCuentas.referenciaObligatoria ? '(obligatoria)' : '(opcional en efectivo)'}"/>
+                <p:inputText id="referencia" value="#{beanControlCuentas.referencia}" maxlength="100"
+                             placeholder="N.º de transferencia, comprobante o cheque"/>
+            </div>
+
+            <div class="cxc-campo">
+                <p:outputLabel for="tipoRecibo" value="Tipo de recibo"/>
+                <p:selectOneButton id="tipoRecibo" value="#{beanControlCuentas.talonario}" styleClass="cxc-botonera" unselectable="false">
+                    <f:selectItem itemValue="#{false}" itemLabel="Sistema"/>
+                    <f:selectItem itemValue="#{true}" itemLabel="Talonario"/>
+                    <p:ajax process="@this" update=":form_sisadmin:tablaFacturas datosCobro"/>
+                </p:selectOneButton>
+                <h:outputText rendered="#{beanControlCuentas.talonario}" styleClass="cxc-ayuda"
+                              value="Escriba el número de talonario de cada recibo en la tabla."/>
+            </div>
+
+            <div class="cxc-campo">
+                <p:outputLabel for="concepto" value="Concepto"/>
+                <p:inputText id="concepto" value="#{beanControlCuentas.concepto}" maxlength="250"
+                             placeholder="Vacío: «Abono factura (consecutivo)» en cada recibo"/>
+            </div>
+        </h:panelGroup>
+
+        <div class="cxc-botones-cobro">
+            <p:commandButton id="btnGenerarCobro" value="#{beanControlCuentas.textoBotonCobro}" icon="fa fa-check"
+                             styleClass="cxc-btn-principal"
+                             actionListener="#{beanControlCuentas.generarCobro}"
+                             process="@this :form_sisadmin:datosCobro :form_sisadmin:tablaFacturas"
+                             update=":form_sisadmin:kpisCliente :form_sisadmin:panelFacturas :form_sisadmin:lateral :form_sisadmin:mensajes"/>
+            <p:commandButton id="btnCancelarCobro" value="Cancelar" icon="fa fa-times" styleClass="cxc-btn-secundario"
+                             actionListener="#{beanControlCuentas.cancelarCobro}" process="@this"
+                             update=":form_sisadmin:panelFacturas :form_sisadmin:lateral"/>
+        </div>
+    </h:panelGroup>
+
+    <!-- ===================== Resultado del cobro ===================== -->
+    <h:panelGroup id="resultadoCobro" layout="block" styleClass="card cxc-card cxc-resultado" rendered="#{beanControlCuentas.modoPanel eq 'RESULTADO'}">
+        <h2 class="cxc-titulo-seccion cxc-texto-verde">
+            <i class="fa fa-check-circle"/>
+            Se #{beanControlCuentas.recibosGenerados.size() eq 1 ? 'generó 1 recibo' : 'generaron ' += beanControlCuentas.recibosGenerados.size() += ' recibos'}
+            por
+            <h:outputText value="#{beanControlCuentas.totalRecibosGenerados}"><f:convertNumber pattern="₡#,##0.00" locale="es"/></h:outputText>
+        </h2>
+        <table class="cxc-tabla-simple">
+            <thead>
+                <tr>
+                    <th>Recibo</th>
+                    <th>Factura</th>
+                    <th class="cxc-num">Monto</th>
+                    <th class="cxc-num">Saldo restante</th>
+                </tr>
+            </thead>
+            <tbody>
+                <ui:repeat value="#{beanControlCuentas.recibosGenerados}" var="g">
+                    <tr>
+                        <td>
+                            <strong>#{g.id_recibo}</strong>
+                            <h:outputText rendered="#{not empty g.numero_recibo_manual}" styleClass="cxc-celda-secundaria"
+                                          value=" Tal. #{g.numero_recibo_manual}"/>
+                        </td>
+                        <td class="cxc-consecutivo">#{beanControlCuentas.consecutivoFactura(g.id_factura)}</td>
+                        <td class="cxc-num">
+                            <h:outputText value="#{g.monto_pago}"><f:convertNumber pattern="₡#,##0.00" locale="es"/></h:outputText>
+                        </td>
+                        <td class="cxc-num">
+                            <h:outputText value="#{g.monto_restante}"><f:convertNumber pattern="₡#,##0.00" locale="es"/></h:outputText>
+                        </td>
+                    </tr>
+                </ui:repeat>
+            </tbody>
+        </table>
+        <div class="cxc-botones-cobro">
+            <p:commandButton id="btnImprimirCobro" icon="fa fa-print" ajax="false" styleClass="cxc-btn-principal"
+                             value="#{beanControlCuentas.recibosGenerados.size() eq 1 ? 'Imprimir recibo (PDF)' : 'Imprimir todos (PDF)'}"
+                             actionListener="#{beanControlCuentas.imprimirRecibosGenerados}">
+                <p:fileDownload value="#{beanControlCuentas.reporteCobro}"/>
+            </p:commandButton>
+            <p:commandButton id="btnNuevoCobro" value="Listo" icon="fa fa-arrow-right" styleClass="cxc-btn-secundario"
+                             actionListener="#{beanControlCuentas.nuevoCobro}" process="@this"
+                             update=":form_sisadmin:panelFacturas :form_sisadmin:lateral"/>
+        </div>
+    </h:panelGroup>
+
+</ui:composition>
